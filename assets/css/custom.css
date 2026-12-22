@@ -1416,14 +1416,6 @@ body.list .searchResults li:focus-within {
 
 /* ---------- 题解专区 ---------- */
 
-.solutions-eyebrow {
-  margin-bottom: 6px;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-}
-
 .home-card-note {
   color: var(--secondary);
   font-size: 12px;
@@ -2089,6 +2081,176 @@ body.list .searchResults li:focus-within {
 .solution-side-link:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* 第二阶段：热力图、学习状态、代码语言切换、相关题目 */
+.solutions-heat-card {
+  padding: 18px 22px 16px;
+}
+
+.solution-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.code-switch,
+.solution-status-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.code-switch-label,
+.solution-toolbar-label {
+  margin-right: 2px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.code-switch-btn,
+.solution-status-control button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.code-switch-btn:hover,
+.solution-status-control button:hover {
+  border-color: var(--secondary);
+  color: var(--primary);
+}
+
+.code-switch-btn.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.solution-status-control button.is-active[data-status="待复习"] {
+  border-color: var(--diff-medium);
+  background: color-mix(in srgb, var(--diff-medium) 14%, transparent);
+  color: var(--diff-medium);
+  font-weight: 600;
+}
+
+.solution-status-control button.is-active[data-status="已掌握"] {
+  border-color: var(--diff-easy);
+  background: color-mix(in srgb, var(--diff-easy) 14%, transparent);
+  color: var(--diff-easy);
+  font-weight: 600;
+}
+
+.solution-status-control button.is-active[data-status="二刷"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.status-badge,
+.solution-card-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.solution-card-status {
+  background: var(--entry);
+}
+
+.solution-card-status[hidden],
+.post-content .highlight[hidden] {
+  display: none !important;
+}
+
+.status-badge.is-review,
+.solution-card-status.is-review {
+  border-color: color-mix(in srgb, var(--diff-medium) 40%, transparent);
+  background: color-mix(in srgb, var(--diff-medium) 12%, transparent);
+  color: var(--diff-medium);
+}
+
+.status-badge.is-mastered,
+.solution-card-status.is-mastered {
+  border-color: color-mix(in srgb, var(--diff-easy) 40%, transparent);
+  background: color-mix(in srgb, var(--diff-easy) 12%, transparent);
+  color: var(--diff-easy);
+}
+
+.status-badge.is-redo,
+.solution-card-status.is-redo {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.related-solutions {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.related-solutions .sidebar-label {
+  margin-bottom: 10px;
+}
+
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.related-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+  color: var(--primary);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.related-item:hover {
+  border-color: var(--accent);
+  background: var(--glass-hover, var(--tertiary));
+}
+
+.related-title {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.related-shared {
+  margin-left: auto;
+  color: var(--secondary);
+  font-size: 11.5px;
 }
 
 @media (max-width: 900px) {

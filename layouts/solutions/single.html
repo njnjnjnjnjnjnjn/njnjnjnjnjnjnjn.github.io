@@ -7,6 +7,18 @@
 {{- $diffClass := "easy" -}}
 {{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
 
+{{- /* 相关题目：和当前题有共同 topics 的其他题解 */ -}}
+{{- $related := slice -}}
+{{- $myTopics := .Params.topics | default (slice) -}}
+{{- range (where site.RegularPages "Section" "solutions") -}}
+  {{- if ne .Permalink $.Permalink -}}
+    {{- $shared := intersect $myTopics (.Params.topics | default (slice)) -}}
+    {{- if gt (len $shared) 0 -}}
+      {{- $related = $related | append (dict "page" . "shared" $shared) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 <div class="post-layout solution-layout">
   <aside class="post-sidebar sidebar-left" aria-label="题解目录和标签">
     <div class="sidebar-stack">
@@ -48,6 +60,26 @@
         {{- with .Params.time_complexity }}<span class="meta-dot" aria-hidden="true">·</span><span>时间 {{ . }}</span>{{ end }}
         {{- with .Params.space_complexity }}<span class="meta-dot" aria-hidden="true">·</span><span>空间 {{ . }}</span>{{ end }}
       </div>
+      <div class="solution-toolbar">
+        {{- $langs := .Params.languages | default (slice) -}}
+        {{- if gt (len $langs) 1 }}
+        <div class="code-switch" data-code-switch role="group" aria-label="按语言筛选代码">
+          <span class="code-switch-label">代码</span>
+          <button type="button" class="code-switch-btn is-active" data-code-lang="all">全部</button>
+          {{- range $langs }}
+          {{- $langSlug := lower . -}}
+          {{- if eq $langSlug "c++" -}}{{- $langSlug = "cpp" -}}{{- end -}}
+          <button type="button" class="code-switch-btn" data-code-lang="{{ $langSlug }}">{{ . }}</button>
+          {{- end }}
+        </div>
+        {{- end }}
+        <div class="solution-status-control" data-solution-status-picker data-solution-key="{{ .RelPermalink }}" role="group" aria-label="学习状态">
+          <span class="solution-toolbar-label">学习状态</span>
+          <button type="button" data-status="待复习">待复习</button>
+          <button type="button" data-status="已掌握">已掌握</button>
+          <button type="button" data-status="二刷">二刷</button>
+        </div>
+      </div>
     </header>
 
     {{- if $hasToc }}
@@ -71,6 +103,22 @@
       {{- end }}
       <a class="solution-link-btn ghost" href="{{ "solutions/" | relURL }}">← 返回题解列表</a>
     </footer>
+
+    {{- with $related }}
+    <section class="related-solutions" aria-label="相关题目">
+      <div class="sidebar-label">相关题目</div>
+      <div class="related-list">
+        {{- range . }}
+        <a class="related-item" href="{{ .page.RelPermalink }}">
+          <span class="sol-platform">{{ .page.Params.platform }}</span>
+          {{- with .page.Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
+          <span class="related-title">{{ .page.Title }}</span>
+          <span class="related-shared">{{- range .shared }}#{{ . }} {{ end }}</span>
+        </a>
+        {{- end }}
+      </div>
+    </section>
+    {{- end }}
   </article>
 
   <aside class="post-sidebar sidebar-right" aria-label="阅读进度和题目信息">
@@ -98,6 +146,7 @@
           {{- with .Params.time_complexity }}<div><dt>时间复杂度</dt><dd>{{ . }}</dd></div>{{ end }}
           {{- with .Params.space_complexity }}<div><dt>空间复杂度</dt><dd>{{ . }}</dd></div>{{ end }}
           {{- with .Params.languages }}<div><dt>语言</dt><dd>{{ delimit . " / " }}</dd></div>{{ end }}
+          <div><dt>学习状态</dt><dd><span class="status-badge" data-solution-status-current>未标记</span></dd></div>
         </dl>
         {{- with $topics }}
         <div class="sidebar-label solution-info-label">标签</div>
@@ -118,5 +167,9 @@
   <span class="read-progress-pill-value" data-read-progress-value>0%</span>
   <span class="read-progress-pill-track" aria-hidden="true"><span class="read-progress-pill-fill" data-read-progress-fill></span></span>
 </div>
+
+{{- with (resources.Get "js/solutions.js" | minify | fingerprint) }}
+<script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{- end }}
 
 {{- end }}

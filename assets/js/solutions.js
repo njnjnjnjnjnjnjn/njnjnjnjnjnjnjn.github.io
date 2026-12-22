@@ -125,15 +125,18 @@
     var items = Array.prototype.slice.call(root.querySelectorAll(".solution-item"));
     var empty = root.querySelector("[data-solutions-empty]");
     var countEl = root.querySelector("[data-visible-count]");
-    var state = { difficulty: "全部", platform: "全部", topic: "全部" };
+    var state = { difficulty: "全部", platform: "全部", topic: "全部", status: "全部" };
 
     function apply() {
       var shown = 0;
       items.forEach(function (item) {
         var topics = (item.getAttribute("data-topics") || "").split("|").filter(Boolean);
+        var status = "";
+        try { status = localStorage.getItem("dsh-solution-status:" + (item.getAttribute("data-permalink") || "")) || ""; } catch (e) { status = ""; }
         var ok = (state.difficulty === "全部" || item.getAttribute("data-difficulty") === state.difficulty)
           && (state.platform === "全部" || item.getAttribute("data-platform") === state.platform)
-          && (state.topic === "全部" || topics.indexOf(state.topic) !== -1);
+          && (state.topic === "全部" || topics.indexOf(state.topic) !== -1)
+          && (state.status === "全部" || status === state.status);
         item.hidden = !ok;
         if (ok) shown++;
       });
@@ -174,9 +177,97 @@
     apply();
   }
 
+  function initSolutionStatus() {
+    var STORAGE_PREFIX = "dsh-solution-status:";
+    var CLASS_MAP = { "待复习": "is-review", "已掌握": "is-mastered", "二刷": "is-redo" };
+
+    function readStatus(key) {
+      try { return localStorage.getItem(STORAGE_PREFIX + key) || ""; } catch (e) { return ""; }
+    }
+    function saveStatus(key, value) {
+      try {
+        if (value) localStorage.setItem(STORAGE_PREFIX + key, value);
+        else localStorage.removeItem(STORAGE_PREFIX + key);
+      } catch (e) { /* 浏览器禁用本地存储时忽略 */ }
+    }
+
+    // 总览页卡片上的状态角标
+    Array.prototype.forEach.call(document.querySelectorAll("[data-solution-card-status]"), function (el) {
+      var st = readStatus(el.getAttribute("data-solution-permalink"));
+      if (st) {
+        el.textContent = st;
+        el.className = "solution-card-status " + (CLASS_MAP[st] || "");
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    });
+
+    var pickers = Array.prototype.slice.call(document.querySelectorAll("[data-solution-status-picker]"));
+    if (!pickers.length) return;
+    var key = pickers[0].getAttribute("data-solution-key") || location.pathname;
+    var currentBadges = document.querySelectorAll("[data-solution-status-current]");
+
+    function render() {
+      var st = readStatus(key);
+      pickers.forEach(function (picker) {
+        Array.prototype.forEach.call(picker.querySelectorAll("button[data-status]"), function (btn) {
+          btn.classList.toggle("is-active", btn.getAttribute("data-status") === st);
+        });
+      });
+      Array.prototype.forEach.call(currentBadges, function (el) {
+        el.textContent = st || "未标记";
+        el.className = "status-badge" + (st ? " " + (CLASS_MAP[st] || "") : "");
+      });
+    }
+
+    pickers.forEach(function (picker) {
+      picker.addEventListener("click", function (ev) {
+        var btn = ev.target.closest ? ev.target.closest("button[data-status]") : null;
+        if (!btn) return;
+        var value = btn.getAttribute("data-status");
+        saveStatus(key, readStatus(key) === value ? "" : value);
+        render();
+      });
+    });
+
+    render();
+  }
+
+  function initCodeSwitch() {
+    var wrap = document.querySelector("[data-code-switch]");
+    if (!wrap) return;
+    var blocks = Array.prototype.slice.call(document.querySelectorAll(".post-content .highlight")).filter(function (block) {
+      return !!block.querySelector("code[data-lang]");
+    });
+    var buttons = wrap.querySelectorAll("button[data-code-lang]");
+
+    function apply(lang) {
+      blocks.forEach(function (block) {
+        var code = block.querySelector("code[data-lang]");
+        var blockLang = (code.getAttribute("data-lang") || "").toLowerCase();
+        var isPlain = blockLang === "text" || blockLang === "plaintext" || blockLang === "txt";
+        block.hidden = !isPlain && lang !== "all" && blockLang !== lang;
+      });
+      Array.prototype.forEach.call(buttons, function (btn) {
+        btn.classList.toggle("is-active", btn.getAttribute("data-code-lang") === lang);
+      });
+    }
+
+    wrap.addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("button[data-code-lang]") : null;
+      if (!btn) return;
+      apply(btn.getAttribute("data-code-lang"));
+    });
+
+    apply("all");
+  }
+
   function init() {
     initRadar();
     initFilters();
+    initSolutionStatus();
+    initCodeSwitch();
   }
 
   if (document.readyState === "loading") {

@@ -57,10 +57,61 @@
   {{- $diffRows = $diffRows | append (dict "name" $d "class" (index $item "class") "count" (index $diffRaw $d | default 0)) -}}
 {{- end -}}
 
+{{- /* 刷题足迹热力图：过去 53 周 */ -}}
+{{- $dayMap := dict -}}
+{{- range $solutions -}}
+  {{- $key := .Date.Format "2006-01-02" -}}
+  {{- $existing := index $dayMap $key -}}
+  {{- if $existing -}}
+    {{- $dayMap = merge $dayMap (dict $key ($existing | append .)) -}}
+  {{- else -}}
+    {{- $dayMap = merge $dayMap (dict $key (slice .)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $now := now -}}
+{{- $todayKey := $now.Format "2006-01-02" -}}
+{{- $wdMap := dict "Sunday" 0 "Monday" 1 "Tuesday" 2 "Wednesday" 3 "Thursday" 4 "Friday" 5 "Saturday" 6 -}}
+{{- $wd := index $wdMap (printf "%s" $now.Weekday) -}}
+{{- $weekdayIndex := mod (add $wd 6) 7 -}}
+{{- $negOffset := sub 0 $weekdayIndex -}}
+{{- $thisMonday := $now.AddDate 0 0 $negOffset -}}
+{{- $start := $thisMonday.AddDate 0 0 -364 -}}
+{{- $cols := 53 -}}
+{{- $weeks := seq 0 52 -}}
+{{- $rows := seq 0 6 -}}
+{{- $candidates := slice -}}
+{{- range $col := $weeks -}}
+  {{- $monday := $start.AddDate 0 0 (mul $col 7) -}}
+  {{- $label := "" -}}
+  {{- range $row := $rows -}}
+    {{- $day := $monday.AddDate 0 0 $row -}}
+    {{- if eq (int $day.Day) 1 -}}
+      {{- $label = printf "%d月" (int $day.Month) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (eq $col 0) (not $label) -}}
+    {{- $label = printf "%d月" (int $monday.Month) -}}
+  {{- end -}}
+  {{- if $label -}}
+    {{- $candidates = $candidates | append (dict "start" (add $col 1) "label" $label) -}}
+  {{- end -}}
+{{- end -}}
+{{- $months := slice -}}
+{{- range $i, $c := $candidates -}}
+  {{- $nextStart := add $cols 1 -}}
+  {{- if lt (add $i 1) (len $candidates) -}}
+    {{- $nextStart = index (index $candidates (add $i 1)) "start" -}}
+  {{- end -}}
+  {{- $gap := sub $nextStart (index $c "start") -}}
+  {{- if ge $gap 2 -}}
+    {{- $span := cond (gt $gap 4) 4 $gap -}}
+    {{- $months = $months | append (dict "start" (index $c "start") "span" $span "label" (index $c "label")) -}}
+  {{- end -}}
+{{- end -}}
+
 <div class="home-dashboard solutions-dashboard">
   <header class="home-profile solutions-hero">
     <div class="home-profile-main">
-      <div class="solutions-eyebrow">ALGORITHM NOTEBOOK</div>
       <h1 class="home-profile-name">{{ .Title | default "题解" }}</h1>
       <div class="home-profile-bio"><p>{{ .Description | default "把做过的算法题、思路和踩过的坑，都收在这里。" }}</p></div>
       <div class="home-profile-stats">
@@ -130,6 +181,61 @@
     </aside>
   </div>
 
+  <section class="home-card heat-card solutions-heat-card" aria-label="过去一年的刷题足迹">
+    <div class="home-card-head">
+      <div>
+        <h2 class="home-card-title">刷题足迹</h2>
+        <p class="home-card-sub">过去一年发布题解的日期</p>
+      </div>
+      <span class="heat-card-meta">过去一年 · {{ len $dayMap }} 天有更新</span>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap-body">
+        <div class="heatmap-weekdays" aria-hidden="true">
+          <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span>
+        </div>
+        <div class="heatmap-main">
+          <div class="heatmap-months" aria-hidden="true">
+            {{- range $months }}
+            <span style="grid-column: {{ .start }} / span {{ .span }}">{{ .label }}</span>
+            {{- end }}
+          </div>
+          <div class="heatmap-grid" role="img" aria-label="过去一年每天的题解发布数量">
+            {{- range $col := $weeks -}}
+              {{- range $row := $rows -}}
+                {{- $day := $start.AddDate 0 0 (add (mul $col 7) $row) -}}
+                {{- $key := $day.Format "2006-01-02" -}}
+                {{- if gt $key $todayKey -}}
+                  <span class="hm-cell is-future" aria-hidden="true"></span>
+                {{- else -}}
+                  {{- $items := index $dayMap $key | default (slice) -}}
+                  {{- $count := len $items -}}
+                  {{- $level := 0 -}}
+                  {{- if eq $count 1 -}}{{- $level = 2 -}}
+                  {{- else if eq $count 2 -}}{{- $level = 3 -}}
+                  {{- else if gt $count 2 -}}{{- $level = 4 -}}
+                  {{- end -}}
+                  {{- if $count -}}
+                    {{- $titles := slice -}}
+                    {{- range $items -}}{{- $titles = $titles | append .Title -}}{{- end -}}
+                    <a class="hm-cell lv{{ $level }}" href="{{ (index $items 0).RelPermalink }}" data-date="{{ $key }}" data-count="{{ $count }}" title="{{ $key }} · {{ $count }} 篇题解：{{ delimit $titles "、" }}" aria-label="{{ $key }}，{{ $count }} 篇题解"></a>
+                  {{- else -}}
+                    <span class="hm-cell lv0" data-date="{{ $key }}" data-count="0" title="{{ $key }} · 没有题解"></span>
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="heat-legend" aria-hidden="true">
+      <span>少</span>
+      <i class="heat-box lv0"></i><i class="heat-box lv1"></i><i class="heat-box lv2"></i><i class="heat-box lv3"></i><i class="heat-box lv4"></i>
+      <span>多</span>
+    </div>
+  </section>
+
   <section class="home-card solutions-list-card" id="solution-list" aria-label="题解列表">
     <div class="home-card-head">
       <div>
@@ -161,6 +267,13 @@
         <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
         {{- end }}
       </div>
+      <div class="filter-row" data-filter-group="status">
+        <span class="filter-label">状态</span>
+        <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+        <button type="button" class="filter-chip" data-filter-value="待复习">待复习</button>
+        <button type="button" class="filter-chip" data-filter-value="已掌握">已掌握</button>
+        <button type="button" class="filter-chip" data-filter-value="二刷">二刷</button>
+      </div>
     </div>
 
     <div class="solution-list">
@@ -168,13 +281,14 @@
       {{- $diff := .Params.difficulty | default "简单" -}}
       {{- $diffClass := "easy" -}}
       {{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
-      <article class="solution-item" data-difficulty="{{ $diff }}" data-platform="{{ .Params.platform }}" data-topics="{{ delimit (.Params.topics | default (slice)) "|" }}">
+      <article class="solution-item" data-difficulty="{{ $diff }}" data-platform="{{ .Params.platform }}" data-topics="{{ delimit (.Params.topics | default (slice)) "|" }}" data-permalink="{{ .RelPermalink }}">
         <div class="solution-item-head">
           <div class="solution-badges">
             <span class="sol-platform">{{ .Params.platform }}</span>
             {{- with .Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
             <span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span>
             {{- range (.Params.languages | default (slice)) }}<span class="lang-pill">{{ . }}</span>{{ end }}
+            <span class="solution-card-status" data-solution-card-status data-solution-permalink="{{ .RelPermalink }}" hidden></span>
           </div>
           <time class="solution-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
         </div>
