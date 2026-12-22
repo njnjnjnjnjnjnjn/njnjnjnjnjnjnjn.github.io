@@ -514,7 +514,7 @@ html[data-theme="dark"] body.list {
   --code-bg: rgba(255, 255, 255, 0.11);
   --glass-hover: rgba(255, 255, 255, 0.17);
   --glass-shadow: 0 22px 48px rgba(2, 8, 22, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --header-bg: rgba(11, 22, 43, 0.58);
+  --header-bg: rgba(11, 22, 43, 0.42);
   --header-border: rgba(255, 255, 255, 0.14);
   --header-shadow: 0 6px 24px rgba(2, 8, 22, 0.28);
   --popover-bg: rgba(12, 23, 42, 0.95);
