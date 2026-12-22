@@ -179,10 +179,64 @@
     refresh();
   }
 
+  /* ---------- 阅读进度：按文章正文滚动位置算百分比 ---------- */
+  function initReadingProgress() {
+    var content = document.querySelector(".post-content");
+    if (!content) return;
+    var values = document.querySelectorAll("[data-read-progress-value]");
+    var fills = document.querySelectorAll("[data-read-progress-fill]");
+    var bars = document.querySelectorAll("[data-read-progress-bar]");
+    if (!values.length) return;
+
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var rect = content.getBoundingClientRect();
+      var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      var top = rect.top + window.scrollY;
+      var height = rect.height;
+      var start = top;
+      var end = top + height - viewportHeight;
+      var ratio;
+      if (end <= start) {
+        ratio = (rect.top <= 0 || window.scrollY > start) ? 1 : 0;
+      } else {
+        ratio = (window.scrollY - start) / (end - start);
+      }
+      ratio = Math.max(0, Math.min(1, ratio));
+      var percent = Math.round(ratio * 100);
+      var width = (ratio * 100).toFixed(2) + "%";
+
+      Array.prototype.forEach.call(values, function (el) {
+        el.textContent = percent + "%";
+      });
+      Array.prototype.forEach.call(fills, function (el) {
+        el.style.width = width;
+      });
+      Array.prototype.forEach.call(bars, function (el) {
+        el.setAttribute("aria-valuenow", String(percent));
+      });
+    }
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    window.addEventListener("load", requestUpdate);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(requestUpdate).observe(content); } catch (e) { /* older browsers */ }
+    }
+    update();
+  }
+
   function init() {
     initCalendar();
     initTocSpy();
     initMathOverflow();
+    initReadingProgress();
   }
 
   if (document.readyState === "loading") {

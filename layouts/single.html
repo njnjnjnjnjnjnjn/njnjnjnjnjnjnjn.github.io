@@ -101,8 +101,17 @@
 </article>
 
 {{- if $isPost }}
-  <aside class="post-sidebar sidebar-right" aria-label="最近文章和标签">
+  <aside class="post-sidebar sidebar-right" aria-label="阅读进度、日期和文章">
     <div class="sidebar-inner">
+      <section class="sidebar-section read-progress-box" aria-label="阅读进度">
+        <div class="read-progress-head">
+          <span class="sidebar-label">阅读进度</span>
+          <span class="read-progress-num" data-read-progress-value>0%</span>
+        </div>
+        <div class="read-progress-track" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-read-progress-bar>
+          <span class="read-progress-fill" data-read-progress-fill></span>
+        </div>
+      </section>
       {{- $weekdays := dict "Sunday" "星期日" "Monday" "星期一" "Tuesday" "星期二" "Wednesday" "星期三" "Thursday" "星期四" "Friday" "星期五" "Saturday" "星期六" }}
       <section class="sidebar-section sidebar-calendar" aria-label="日期和日历">
         <div class="sidebar-label">日期</div>
@@ -147,6 +156,11 @@
       {{- end }}
     </div>
   </aside>
+</div>
+<div class="read-progress-pill" role="status" aria-live="off" aria-label="阅读进度">
+  <span class="read-progress-pill-label">已读</span>
+  <span class="read-progress-pill-value" data-read-progress-value>0%</span>
+  <span class="read-progress-pill-track" aria-hidden="true"><span class="read-progress-pill-fill" data-read-progress-fill></span></span>
 </div>
 {{- end }}
 
