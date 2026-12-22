@@ -74,6 +74,13 @@
   {{- partial "extend_post_content.html" . }}
 
   <footer class="post-footer">
+    {{- with .GetTerms "categories" }}
+    <ul class="post-tags post-categories">
+      {{- range . }}
+      <li><a href="{{ .Permalink }}">栏目 · {{ .LinkTitle }}</a></li>
+      {{- end }}
+    </ul>
+    {{- end }}
     {{- $tags := .Language.Params.Taxonomies.tag | default "tags" }}
     <ul class="post-tags">
       {{- range ($.GetTerms $tags) }}
@@ -96,6 +103,24 @@
 {{- if $isPost }}
   <aside class="post-sidebar sidebar-right" aria-label="最近文章和标签">
     <div class="sidebar-inner">
+      {{- $weekdays := dict "Sunday" "星期日" "Monday" "星期一" "Tuesday" "星期二" "Wednesday" "星期三" "Thursday" "星期四" "Friday" "星期五" "Saturday" "星期六" }}
+      <section class="sidebar-section sidebar-calendar" aria-label="日期和日历">
+        <div class="sidebar-label">日期</div>
+        <time class="today-box" id="today-box" datetime="{{ now.Format "2006-01-02" }}">
+          <span class="today-num" id="today-num">{{ now.Day }}</span>
+          <span class="today-text">
+            <span class="today-date" id="today-date">{{ now.Format "2006年1月2日" }}</span>
+            <span class="today-week" id="today-week">{{ index $weekdays (printf "%s" now.Weekday) }}</span>
+          </span>
+        </time>
+        <div class="calendar">
+          <div class="calendar-month" id="calendar-month">{{ now.Format "2006年1月" }}</div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="calendar-days" id="calendar-days" aria-label="本月日期"></div>
+        </div>
+      </section>
       <section class="sidebar-section">
         <div class="sidebar-label">最近文章</div>
         <ul class="recent-posts">
@@ -104,7 +129,7 @@
           <li{{ if eq .Permalink $.Permalink }} class="is-current"{{ end }}>
             <a href="{{ .RelPermalink }}"{{ if eq .Permalink $.Permalink }} aria-current="page"{{ end }}>
               <span class="recent-title">{{ .Title }}</span>
-              <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+              <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
             </a>
           </li>
           {{- end }}

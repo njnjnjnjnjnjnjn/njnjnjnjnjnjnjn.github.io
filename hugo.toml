@@ -71,6 +71,11 @@ hasCJKLanguage = true
   weight = 10
 
 [[menus.main]]
+  name = "栏目"
+  pageRef = "/categories"
+  weight = 15
+
+[[menus.main]]
   name = "标签"
   pageRef = "/tags"
   weight = 20

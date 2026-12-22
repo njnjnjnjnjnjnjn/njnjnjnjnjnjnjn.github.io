@@ -1,0 +1,4 @@
+{{- /* 自定义脚本：右侧日历 + 左侧目录跟随高亮 */ -}}
+{{- with (resources.Get "js/site.js" | minify | fingerprint) }}
+<script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{- end }}

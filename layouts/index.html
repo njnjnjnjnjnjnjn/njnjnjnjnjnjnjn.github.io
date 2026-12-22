@@ -1,0 +1,207 @@
+{{- define "main" }}
+
+{{- $posts := (where site.RegularPages "Section" "posts").ByDate.Reverse -}}
+{{- $cats := site.Taxonomies.categories -}}
+{{- $tags := site.Taxonomies.tags -}}
+{{- $title := site.Params.homeInfoParams.Title | default site.Title -}}
+{{- $bio := site.Params.homeInfoParams.Content | default site.Params.description -}}
+
+<div class="home-dashboard">
+  <header class="home-profile">
+    <div class="home-profile-main">
+      <h1 class="home-profile-name">{{ $title }}</h1>
+      {{- with $bio }}
+      <div class="home-profile-bio">{{ . | markdownify }}</div>
+      {{- end }}
+      <div class="home-profile-stats">
+        <span><strong>{{ len $posts }}</strong> 篇文章</span>
+        <span class="home-stat-sep" aria-hidden="true">·</span>
+        <span><strong>{{ len $cats }}</strong> 个栏目</span>
+        <span class="home-stat-sep" aria-hidden="true">·</span>
+        <span><strong>{{ len $tags }}</strong> 个标签</span>
+      </div>
+    </div>
+    {{- with site.Params.socialIcons }}
+    <div class="home-profile-actions">
+      {{- partial "social_icons.html" (dict "align" "right") -}}
+    </div>
+    {{- end }}
+  </header>
+
+  {{- /* ---------- GitHub 风格的文章发布热力图（过去 53 周） ---------- */ -}}
+  {{- $dayMap := dict -}}
+  {{- range $posts -}}
+    {{- $key := .Date.Format "2006-01-02" -}}
+    {{- $existing := index $dayMap $key -}}
+    {{- if $existing -}}
+      {{- $dayMap = merge $dayMap (dict $key ($existing | append .)) -}}
+    {{- else -}}
+      {{- $dayMap = merge $dayMap (dict $key (slice .)) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $now := now -}}
+  {{- $todayKey := $now.Format "2006-01-02" -}}
+  {{- $wdMap := dict "Sunday" 0 "Monday" 1 "Tuesday" 2 "Wednesday" 3 "Thursday" 4 "Friday" 5 "Saturday" 6 -}}
+  {{- $wd := index $wdMap (printf "%s" $now.Weekday) -}}
+  {{- $weekdayIndex := mod (add $wd 6) 7 -}}
+  {{- $negOffset := sub 0 $weekdayIndex -}}
+  {{- $thisMonday := $now.AddDate 0 0 $negOffset -}}
+  {{- $start := $thisMonday.AddDate 0 0 -364 -}}
+  {{- $cols := 53 -}}
+  {{- $weeks := seq 0 52 -}}
+  {{- $rows := seq 0 6 -}}
+
+  {{- /* 月份标签：放在包含每月 1 号的那一列 */ -}}
+  {{- $candidates := slice -}}
+  {{- range $col := $weeks -}}
+    {{- $monday := $start.AddDate 0 0 (mul $col 7) -}}
+    {{- $label := "" -}}
+    {{- range $row := $rows -}}
+      {{- $day := $monday.AddDate 0 0 $row -}}
+      {{- if eq (int $day.Day) 1 -}}
+        {{- $label = printf "%d月" (int $day.Month) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (eq $col 0) (not $label) -}}
+      {{- $label = printf "%d月" (int $monday.Month) -}}
+    {{- end -}}
+    {{- if $label -}}
+      {{- $candidates = $candidates | append (dict "start" (add $col 1) "label" $label) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* 去掉与下一个月挨得太近的标签，避免文字重叠 */ -}}
+  {{- $months := slice -}}
+  {{- range $i, $c := $candidates -}}
+    {{- $nextStart := add $cols 1 -}}
+    {{- if lt (add $i 1) (len $candidates) -}}
+      {{- $nextStart = index (index $candidates (add $i 1)) "start" -}}
+    {{- end -}}
+    {{- $gap := sub $nextStart (index $c "start") -}}
+    {{- if ge $gap 2 -}}
+      {{- $span := cond (gt $gap 4) 4 $gap -}}
+      {{- $months = $months | append (dict "start" (index $c "start") "span" $span "label" (index $c "label")) -}}
+    {{- end -}}
+  {{- end -}}
+
+  <section class="home-card heat-card" aria-label="过去一年的文章发布热力图">
+    <div class="home-card-head">
+      <h2 class="home-card-title">文章热力图</h2>
+      <span class="heat-card-meta">过去一年 · {{ len $dayMap }} 天有更新</span>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap-body">
+        <div class="heatmap-weekdays" aria-hidden="true">
+          <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span>
+        </div>
+        <div class="heatmap-main">
+          <div class="heatmap-months" aria-hidden="true">
+            {{- range $months }}
+            <span style="grid-column: {{ .start }} / span {{ .span }}">{{ .label }}</span>
+            {{- end }}
+          </div>
+          <div class="heatmap-grid" role="img" aria-label="过去一年每天的文章发布数量">
+            {{- range $col := $weeks -}}
+              {{- range $row := $rows -}}
+                {{- $day := $start.AddDate 0 0 (add (mul $col 7) $row) -}}
+                {{- $key := $day.Format "2006-01-02" -}}
+                {{- if gt $key $todayKey -}}
+                  <span class="hm-cell is-future" aria-hidden="true"></span>
+                {{- else -}}
+                  {{- $items := index $dayMap $key | default (slice) -}}
+                  {{- $count := len $items -}}
+                  {{- $level := 0 -}}
+                  {{- if eq $count 1 -}}{{- $level = 2 -}}
+                  {{- else if eq $count 2 -}}{{- $level = 3 -}}
+                  {{- else if gt $count 2 -}}{{- $level = 4 -}}
+                  {{- end -}}
+                  {{- if $count -}}
+                    {{- $titles := slice -}}
+                    {{- range $items -}}{{- $titles = $titles | append .Title -}}{{- end -}}
+                    <a class="hm-cell lv{{ $level }}" href="{{ (index $items 0).RelPermalink }}" data-date="{{ $key }}" data-count="{{ $count }}" title="{{ $key }} · {{ $count }} 篇文章：{{ delimit $titles "、" }}" aria-label="{{ $key }}，{{ $count }} 篇文章"></a>
+                  {{- else -}}
+                    <span class="hm-cell lv0" data-date="{{ $key }}" data-count="0" title="{{ $key }} · 没有文章"></span>
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="heat-legend" aria-hidden="true">
+      <span>少</span>
+      <span class="hm-cell lv0"></span>
+      <span class="hm-cell lv1"></span>
+      <span class="hm-cell lv2"></span>
+      <span class="hm-cell lv3"></span>
+      <span class="hm-cell lv4"></span>
+      <span>多</span>
+    </div>
+  </section>
+
+  <div class="home-grid">
+    <section class="home-card home-recent" aria-label="最近文章">
+      <div class="home-card-head">
+        <h2 class="home-card-title">最近文章</h2>
+        <a class="home-card-more" href="{{ "posts/" | relURL }}">全部文章 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="home-post-list">
+        {{- range first 5 $posts }}
+        <article class="home-post-item">
+          <div class="home-post-meta">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
+            {{- with .GetTerms "categories" }}
+            <span class="home-meta-sep" aria-hidden="true">·</span>
+            {{- range first 1 . }}
+            <a class="home-post-cat" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+            {{- end }}
+            {{- end }}
+          </div>
+          <h3 class="home-post-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+          {{- if not (.Param "hideSummary") }}
+          <p class="home-post-summary">{{ .Summary | plainify | htmlUnescape }}{{ if .Truncated }}…{{ end }}</p>
+          {{- end }}
+          {{- with .GetTerms "tags" }}
+          <div class="home-post-tags">
+            {{- range first 4 . }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
+          </div>
+          {{- end }}
+        </article>
+        {{- end }}
+      </div>
+    </section>
+
+    <aside class="home-side" aria-label="栏目和标签">
+      <section class="home-card home-cats" aria-label="栏目分类">
+        <div class="home-card-head">
+          <h2 class="home-card-title">栏目</h2>
+          <a class="home-card-more" href="{{ "categories/" | relURL }}">全部栏目 <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="home-cat-list">
+          {{- range $cats.ByCount }}
+          <a class="home-cat-row" href="{{ .Page.RelPermalink }}">
+            <span class="home-cat-name">{{ .Page.LinkTitle }}</span>
+            <span class="home-cat-count">{{ .Count }}</span>
+          </a>
+          {{- end }}
+        </div>
+      </section>
+
+      {{- with $tags }}
+      <section class="home-card home-tags-card" aria-label="标签">
+        <div class="home-card-head">
+          <h2 class="home-card-title">标签</h2>
+        </div>
+        <div class="sidebar-tags home-tags">
+          {{- range first 12 .ByCount }}
+          <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}</a>
+          {{- end }}
+        </div>
+      </section>
+      {{- end }}
+    </aside>
+  </div>
+</div>
+
+{{- end }}{{/* end main */}}

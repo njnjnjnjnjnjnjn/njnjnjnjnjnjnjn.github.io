@@ -1,0 +1,165 @@
+(function () {
+  "use strict";
+
+  /* ---------- 右侧栏：今天的日期 + 本月日历（按访客本地时间） ---------- */
+  function initCalendar() {
+    var box = document.getElementById("today-box");
+    if (!box) return;
+
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = now.getMonth();
+    var d = now.getDate();
+    var weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+
+    box.setAttribute("datetime", y + "-" + pad(m + 1) + "-" + pad(d));
+    var dateEl = document.getElementById("today-date");
+    var weekEl = document.getElementById("today-week");
+    var numEl = document.getElementById("today-num");
+    if (dateEl) dateEl.textContent = y + "年" + (m + 1) + "月" + d + "日";
+    if (weekEl) weekEl.textContent = weekdays[now.getDay()];
+    if (numEl) numEl.textContent = String(d);
+
+    var monthEl = document.getElementById("calendar-month");
+    if (monthEl) monthEl.textContent = y + "年" + (m + 1) + "月";
+
+    var grid = document.getElementById("calendar-days");
+    if (!grid) return;
+    grid.textContent = "";
+
+    var firstWeekday = (new Date(y, m, 1).getDay() + 6) % 7; // 周一 = 0
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < firstWeekday; i++) {
+      var blank = document.createElement("span");
+      blank.className = "cal-day is-empty";
+      blank.setAttribute("aria-hidden", "true");
+      frag.appendChild(blank);
+    }
+    for (var day = 1; day <= daysInMonth; day++) {
+      var cell = document.createElement("span");
+      cell.className = "cal-day" + (day === d ? " is-today" : "");
+      cell.textContent = String(day);
+      if (day === d) {
+        cell.setAttribute("aria-current", "date");
+        cell.setAttribute("title", "今天");
+      }
+      frag.appendChild(cell);
+    }
+    grid.appendChild(frag);
+  }
+
+  /* ---------- 左侧栏：目录跟随阅读位置高亮 ---------- */
+  function initTocSpy() {
+    var sidebar = document.querySelector(".sidebar-left");
+    var toc = sidebar && sidebar.querySelector(".sidebar-toc");
+    var content = document.querySelector(".post-content");
+    if (!sidebar || !toc || !content) return;
+
+    var linkById = {};
+    var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+    links.forEach(function (link) {
+      var raw = link.getAttribute("href").slice(1);
+      var id = raw;
+      try { id = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
+      linkById[id] = link;
+    });
+
+    var headings = Array.prototype.slice
+      .call(content.querySelectorAll("h2[id], h3[id], h4[id]"))
+      .filter(function (h) { return !!linkById[h.id]; });
+    if (!headings.length) return;
+
+    var activeLink = null;
+    var ticking = false;
+    var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function keepVisible(link) {
+      if (getComputedStyle(sidebar).display === "none") return;
+      if ((sidebar.scrollHeight || 0) <= sidebar.clientHeight + 1) return;
+      var box = sidebar.getBoundingClientRect();
+      var item = link.getBoundingClientRect();
+      var margin = 28;
+      if (item.top >= box.top + margin && item.bottom <= box.bottom - margin) return;
+
+      var top = sidebar.scrollTop + (item.top - box.top) - sidebar.clientHeight / 2 + item.height / 2;
+      if (typeof sidebar.scrollTo === "function") {
+        sidebar.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? "auto" : "smooth" });
+      } else {
+        sidebar.scrollTop = Math.max(0, top);
+      }
+    }
+
+    function setActive(id) {
+      var link = linkById[id];
+      if (!link || link === activeLink) return;
+
+      if (activeLink) {
+        activeLink.classList.remove("is-active");
+        activeLink.removeAttribute("aria-current");
+      }
+      Array.prototype.forEach.call(toc.querySelectorAll(".is-ancestor"), function (el) {
+        el.classList.remove("is-ancestor");
+      });
+
+      link.classList.add("is-active");
+      link.setAttribute("aria-current", "location");
+
+      // 当前条目所在的各级父目录也亮起来
+      var li = link.closest("li");
+      while (li) {
+        var parent = li.parentElement ? li.parentElement.closest("li") : null;
+        if (!parent) break;
+        var parentLink = parent.querySelector(":scope > a");
+        if (parentLink) parentLink.classList.add("is-ancestor");
+        li = parent;
+      }
+
+      activeLink = link;
+      keepVisible(link);
+    }
+
+    function update() {
+      ticking = false;
+
+      // 阅读线在视口顶部下方约 130px：标题越过这条线就算进入了这一节
+      var offset = 130;
+      var index = 0;
+      for (var i = 0; i < headings.length; i++) {
+        if (headings[i].getBoundingClientRect().top <= offset) index = i;
+        else break;
+      }
+
+      var doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+        index = headings.length - 1;
+      }
+
+      setActive(headings[index].id);
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    window.addEventListener("hashchange", requestUpdate);
+
+    update();
+  }
+
+  function init() {
+    initCalendar();
+    initTocSpy();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
