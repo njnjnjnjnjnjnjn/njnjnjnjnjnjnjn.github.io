@@ -152,7 +152,7 @@
           {{- $recent := first 6 ((where site.RegularPages "Section" "posts").ByDate.Reverse) }}
           {{- range $recent }}
           <li{{ if eq .Permalink $.Permalink }} class="is-current"{{ end }}>
-            <a href="{{ .RelPermalink }}"{{ if eq .Permalink $.Permalink }} aria-current="page"{{ end }}>
+            <a href="{{ .RelPermalink }}"{{ if ne .Permalink $.Permalink }} target="_blank" rel="noopener noreferrer"{{ end }}{{ if eq .Permalink $.Permalink }} aria-current="page"{{ end }}>
               <span class="recent-title">{{ .Title }}</span>
               <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
             </a>
