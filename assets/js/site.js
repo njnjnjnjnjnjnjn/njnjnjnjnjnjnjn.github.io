@@ -75,21 +75,23 @@
     var ticking = false;
     var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function keepVisible(link) {
-      if (getComputedStyle(sidebar).display === "none") return;
-      if ((sidebar.scrollHeight || 0) <= sidebar.clientHeight + 1) return;
-      var box = sidebar.getBoundingClientRect();
-      var item = link.getBoundingClientRect();
-      var margin = 28;
-      if (item.top >= box.top + margin && item.bottom <= box.bottom - margin) return;
+  function keepVisible(link) {
+    if (getComputedStyle(sidebar).display === "none") return;
+    var scroller = sidebar.querySelector(".sidebar-toc");
+    if (!scroller) return;
+    if ((scroller.scrollHeight || 0) <= scroller.clientHeight + 1) return;
+    var box = scroller.getBoundingClientRect();
+    var item = link.getBoundingClientRect();
+    var margin = 28;
+    if (item.top >= box.top + margin && item.bottom <= box.bottom - margin) return;
 
-      var top = sidebar.scrollTop + (item.top - box.top) - sidebar.clientHeight / 2 + item.height / 2;
-      if (typeof sidebar.scrollTo === "function") {
-        sidebar.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? "auto" : "smooth" });
-      } else {
-        sidebar.scrollTop = Math.max(0, top);
-      }
+    var top = scroller.scrollTop + (item.top - box.top) - scroller.clientHeight / 2 + item.height / 2;
+    if (typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? "auto" : "smooth" });
+    } else {
+      scroller.scrollTop = Math.max(0, top);
     }
+  }
 
     function setActive(id) {
       var link = linkById[id];
@@ -186,6 +188,11 @@
     var values = document.querySelectorAll("[data-read-progress-value]");
     var fills = document.querySelectorAll("[data-read-progress-fill]");
     var bars = document.querySelectorAll("[data-read-progress-bar]");
+    var ring = document.querySelector("[data-read-progress-ring]");
+    var ringCircumference = ring ? 2 * Math.PI * ring.r.baseVal.value : 0;
+    var progressCard = document.querySelector(".read-progress-card");
+    var totalMinutes = progressCard ? (parseInt(progressCard.getAttribute("data-read-total"), 10) || 0) : 0;
+    var statusEl = document.querySelector("[data-read-progress-status]");
     if (!values.length) return;
 
     var ticking = false;
@@ -216,6 +223,19 @@
       Array.prototype.forEach.call(bars, function (el) {
         el.setAttribute("aria-valuenow", String(percent));
       });
+      if (ring && ringCircumference) {
+        ring.style.strokeDashoffset = (ringCircumference * (1 - ratio)).toFixed(2);
+      }
+      if (statusEl) {
+        if (percent >= 100) {
+          statusEl.textContent = "已读完";
+        } else if (ratio <= 0) {
+          statusEl.textContent = totalMinutes > 0 ? "全文约 " + totalMinutes + " 分钟" : "开始阅读";
+        } else {
+          var remain = Math.max(1, Math.ceil(totalMinutes * (1 - ratio)));
+          statusEl.textContent = totalMinutes > 0 ? "还剩约 " + remain + " 分钟" : "继续阅读";
+        }
+      }
     }
     function requestUpdate() {
       if (ticking) return;

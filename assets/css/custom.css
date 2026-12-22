@@ -63,6 +63,12 @@
   display: none;
 }
 
+.sidebar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .sidebar-inner {
   padding: 18px 16px;
   background: var(--entry);
@@ -375,9 +381,9 @@ body:has(.post-layout) .main {
   .post-sidebar {
     display: block;
     position: sticky;
-    top: 24px;
+    top: 84px;
     align-self: start;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100vh - 100px);
     margin-top: 24px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -396,6 +402,55 @@ body:has(.post-layout) .main {
 
   .post-sidebar::-webkit-scrollbar-track {
     background: transparent;
+  }
+
+  .sidebar-left .sidebar-stack {
+    max-height: calc(100vh - 132px);
+  }
+
+  .sidebar-left .toc-card {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 16px 12px 12px 16px;
+  }
+
+  .sidebar-left .toc-card .sidebar-label {
+    padding-left: 4px;
+  }
+
+  .sidebar-left .sidebar-toc {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 3px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tertiary) transparent;
+  }
+
+  .sidebar-left .sidebar-toc::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar-left .sidebar-toc::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--tertiary);
+  }
+
+  .sidebar-left .sidebar-toc::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar-tags-card {
+    flex: 0 0 auto;
+    padding: 15px 16px 16px;
+  }
+
+  .sidebar-tags-card .sidebar-label {
+    margin-bottom: 10px;
   }
 
   .mobile-toc {
@@ -422,6 +477,9 @@ html body.list {
   --code-bg: rgba(15, 35, 70, 0.085);
   --glass-hover: rgba(255, 255, 255, 0.78);
   --glass-shadow: 0 18px 42px rgba(21, 51, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --header-bg: rgba(255, 255, 255, 0.58);
+  --header-border: rgba(255, 255, 255, 0.62);
+  --header-shadow: 0 4px 24px rgba(21, 51, 96, 0.1);
   background-color: #dbeafe;
   background-image:
     linear-gradient(180deg, rgba(248, 251, 255, 0.72) 0%, rgba(241, 248, 255, 0.62) 42%, rgba(234, 243, 253, 0.78) 100%),
@@ -444,6 +502,9 @@ html[data-theme="dark"] body.list {
   --code-bg: rgba(255, 255, 255, 0.11);
   --glass-hover: rgba(255, 255, 255, 0.17);
   --glass-shadow: 0 22px 48px rgba(2, 8, 22, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --header-bg: rgba(11, 22, 43, 0.58);
+  --header-border: rgba(255, 255, 255, 0.14);
+  --header-shadow: 0 6px 24px rgba(2, 8, 22, 0.28);
   background-color: #0b1526;
   background-image:
     linear-gradient(180deg, rgba(6, 16, 36, 0.5) 0%, rgba(6, 16, 36, 0.4) 38%, rgba(4, 12, 28, 0.66) 100%),
@@ -961,6 +1022,18 @@ a.hm-cell:hover {
 
 /* ---------- 全站毛玻璃：文章卡片、列表、栏目、搜索共用 ---------- */
 
+/* 顶部导航：固定在视口顶部，毛玻璃通栏 */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  border-bottom: 1px solid var(--header-border, rgba(255, 255, 255, 0.6));
+  background: var(--header-bg, rgba(255, 255, 255, 0.58));
+  box-shadow: var(--header-shadow, 0 4px 24px rgba(21, 51, 96, 0.1));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
 /* 列表页统一宽度（文章列表、栏目、标签、搜索） */
 body.list:not(:has(.home-dashboard)) .main {
   max-width: 960px;
@@ -1048,41 +1121,75 @@ body.list:not(:has(.home-dashboard)) .main {
 
 /* ---------- 阅读进度 ---------- */
 
-/* 宽屏：右侧栏顶部的玻璃卡片 */
-.read-progress-head {
+/* 宽屏：右侧栏顶部独立的圆环进度卡片 */
+.read-progress-card {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 16px;
 }
 
-.read-progress-head .sidebar-label {
-  margin-bottom: 0;
+.read-progress-ring {
+  position: relative;
+  flex: none;
+  width: 74px;
+  height: 74px;
 }
 
-.read-progress-num {
+.read-progress-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.read-progress-ring-track {
+  fill: none;
+  stroke: var(--code-bg);
+  stroke-width: 6;
+}
+
+.read-progress-ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 182.22;
+  stroke-dashoffset: 182.22;
+  transition: stroke-dashoffset 0.2s ease;
+}
+
+.read-progress-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--accent);
-  font-size: 24px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-.read-progress-track {
-  height: 6px;
-  margin-top: 12px;
-  border-radius: 999px;
-  background: var(--code-bg);
-  overflow: hidden;
+.read-progress-info {
+  min-width: 0;
 }
 
-.read-progress-fill {
-  display: block;
-  width: 0%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 62%, transparent), var(--accent));
+.read-progress-title {
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+.read-progress-status {
+  margin-top: 5px;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 /* 窄屏（没有右侧栏时）：底部居中的小毛玻璃胶囊 */
@@ -1240,5 +1347,27 @@ body.list .searchResults li:focus-within {
 
   .taxonomy-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 手机端：粘性导航收紧成两行紧凑高度 */
+@media (max-width: 768px) {
+  .header-nav {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    row-gap: 0;
+    line-height: 36px;
+  }
+
+  .logo a {
+    font-size: 21px;
+  }
+
+  .menu {
+    column-gap: 16px;
+  }
+
+  .menu a {
+    font-size: 14px;
   }
 }

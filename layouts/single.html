@@ -7,13 +7,25 @@
 
 {{- if $isPost }}
 <div class="post-layout">
-  <aside class="post-sidebar sidebar-left" aria-label="文章目录">
-    <div class="sidebar-inner">
-      <div class="sidebar-label">目录</div>
-      {{- if $showToc }}
-      <div class="sidebar-toc">{{ $toc }}</div>
-      {{- else }}
-      <p class="sidebar-empty">本文没有小节</p>
+  <aside class="post-sidebar sidebar-left" aria-label="文章目录和标签">
+    <div class="sidebar-stack">
+      <div class="sidebar-inner toc-card">
+        <div class="sidebar-label">目录</div>
+        {{- if $showToc }}
+        <div class="sidebar-toc">{{ $toc }}</div>
+        {{- else }}
+        <p class="sidebar-empty">本文没有小节</p>
+        {{- end }}
+      </div>
+      {{- with .GetTerms "tags" }}
+      <div class="sidebar-inner sidebar-tags-card">
+        <div class="sidebar-label">标签</div>
+        <div class="sidebar-tags">
+          {{- range . }}
+          <a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>
+          {{- end }}
+        </div>
+      </div>
       {{- end }}
     </div>
   </aside>
@@ -101,20 +113,24 @@
 </article>
 
 {{- if $isPost }}
-  <aside class="post-sidebar sidebar-right" aria-label="阅读进度、日期和文章">
-    <div class="sidebar-inner">
-      <section class="sidebar-section read-progress-box" aria-label="阅读进度">
-        <div class="read-progress-head">
-          <span class="sidebar-label">阅读进度</span>
-          <span class="read-progress-num" data-read-progress-value>0%</span>
+  <aside class="post-sidebar sidebar-right" aria-label="阅读进度、日期和最近文章">
+    <div class="sidebar-stack">
+      <div class="sidebar-inner read-progress-card" data-read-total="{{ .ReadingTime }}">
+        <div class="read-progress-ring" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-read-progress-bar>
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <circle class="read-progress-ring-track" cx="36" cy="36" r="29"></circle>
+            <circle class="read-progress-ring-fill" cx="36" cy="36" r="29" data-read-progress-ring></circle>
+          </svg>
+          <span class="read-progress-ring-value" data-read-progress-value>0%</span>
         </div>
-        <div class="read-progress-track" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-read-progress-bar>
-          <span class="read-progress-fill" data-read-progress-fill></span>
+        <div class="read-progress-info">
+          <div class="read-progress-title">阅读进度</div>
+          <div class="read-progress-status" data-read-progress-status>全文约 {{ .ReadingTime }} 分钟</div>
         </div>
-      </section>
+      </div>
+      <div class="sidebar-inner">
       {{- $weekdays := dict "Sunday" "星期日" "Monday" "星期一" "Tuesday" "星期二" "Wednesday" "星期三" "Thursday" "星期四" "Friday" "星期五" "Saturday" "星期六" }}
       <section class="sidebar-section sidebar-calendar" aria-label="日期和日历">
-        <div class="sidebar-label">日期</div>
         <time class="today-box" id="today-box" datetime="{{ now.Format "2006-01-02" }}">
           <span class="today-num" id="today-num">{{ now.Day }}</span>
           <span class="today-text">
@@ -144,16 +160,7 @@
           {{- end }}
         </ul>
       </section>
-      {{- with site.Taxonomies.tags }}
-      <section class="sidebar-section">
-        <div class="sidebar-label">标签</div>
-        <div class="sidebar-tags">
-          {{- range first 10 .ByCount }}
-          <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}</a>
-          {{- end }}
-        </div>
-      </section>
-      {{- end }}
+      </div>
     </div>
   </aside>
 </div>
