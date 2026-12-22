@@ -3,6 +3,7 @@
 baseURL = "https://njnjnjnjnjnjnjn.github.io/"
 defaultContentLanguage = "zh"
 locale = "zh-CN"
+timeZone = "Asia/Shanghai"
 title = "njnjnjnjnjnjnjn"
 theme = "PaperMod"
 
