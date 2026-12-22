@@ -2,6 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 title 博客本地预览
+set "HUGO_CACHEDIR=%~dp0.cache\hugo"
 
 rem 等 2 秒后自动打开浏览器
 start "" cmd /c "timeout /t 2 /nobreak >nul & start "" http://127.0.0.1:1313/"

@@ -1,6 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
+set "HUGO_CACHEDIR=%~dp0.cache\hugo"
 
 set /p "name=输入文章文件名（英文或拼音，不含空格，例如 my-first-note）："
 if "%name%"=="" goto :eof
