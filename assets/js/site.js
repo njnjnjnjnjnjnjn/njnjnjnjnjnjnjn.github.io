@@ -264,12 +264,18 @@
     var section = document.querySelector("[data-about-plan]");
     if (!section) return;
     var KEY = "dsh-about-plan";
+    var titleInput = section.querySelector("[data-plan-name]");
     var input = section.querySelector("[data-plan-input]");
     var statusEl = section.querySelector("[data-plan-status]");
     var metaEl = section.querySelector("[data-plan-meta]");
+    var editorWrap = section.querySelector("[data-plan-editor]");
+    var previewEl = section.querySelector("[data-plan-preview]");
     var copyBtn = section.querySelector("[data-plan-copy]");
+    var downloadBtn = section.querySelector("[data-plan-download]");
     var clearBtn = section.querySelector("[data-plan-clear]");
+    var modeBtns = Array.prototype.slice.call(section.querySelectorAll("[data-plan-mode]"));
     var saveTimer = null;
+    var currentMode = "edit";
 
     function pad2(n) { return n < 10 ? "0" + n : "" + n; }
     function formatTime(iso) {
@@ -283,21 +289,195 @@
         var raw = localStorage.getItem(KEY);
         if (!raw) return null;
         var parsed = JSON.parse(raw);
-        return parsed && typeof parsed.text === "string" ? parsed : null;
+        if (!parsed || typeof parsed.text !== "string") return null;
+        return { title: typeof parsed.title === "string" ? parsed.title : "", text: parsed.text, updatedAt: parsed.updatedAt || "" };
       } catch (e) { return null; }
     }
     function updateMeta(text, updatedAt) {
       if (metaEl) metaEl.textContent = (text ? text.length : 0) + " 字 · 上次保存：" + (updatedAt ? formatTime(updatedAt) : "—");
     }
     function persist(label) {
+      var title = titleInput ? titleInput.value : "";
       var text = input.value;
       var now = new Date().toISOString();
+      var hasContent = !!(title.trim() || text.trim());
       try {
-        if (text.trim()) localStorage.setItem(KEY, JSON.stringify({ text: text, updatedAt: now }));
+        if (hasContent) localStorage.setItem(KEY, JSON.stringify({ title: title, text: text, updatedAt: now }));
         else localStorage.removeItem(KEY);
       } catch (e) { /* 浏览器禁用本地存储时跳过 */ }
-      updateMeta(text, text.trim() ? now : "");
-      if (statusEl) statusEl.textContent = text.trim() ? (label || "已保存") : "空白，未保存";
+      updateMeta(text, hasContent ? now : "");
+      if (statusEl) statusEl.textContent = hasContent ? (label || "已保存") : "空白，未保存";
+    }
+
+    // ---- 轻量 Markdown 渲染（先转义 HTML，只生成安全标签） ----
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function renderInline(raw) {
+      var tokens = [];
+      var s = escapeHtml(raw);
+      s = s.replace(/`([^`]+)`/g, function (_, code) {
+        tokens.push("<code>" + code + "</code>");
+        return "\u0000T" + (tokens.length - 1) + "\u0000";
+      });
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+        if (!/^(https?:\/\/|mailto:|\/|#)/i.test(url)) return label;
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+      });
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+      s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      s = s.replace(/\u0000T(\d+)\u0000/g, function (_, idx) { return tokens[Number(idx)] || ""; });
+      return s;
+    }
+    function isTableSeparator(line) {
+      return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+    }
+    function splitTableRow(line) {
+      return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
+    }
+    function isBlockStart(lines, idx) {
+      var l = lines[idx];
+      if (/^\s*```/.test(l) || /^\s*#{1,6}\s+/.test(l) || /^\s*>\s?/.test(l)) return true;
+      if (/^\s*[-*+]\s+/.test(l) || /^\s*\d+[.)]\s+/.test(l)) return true;
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) return true;
+      if (l.indexOf("|") !== -1 && idx + 1 < lines.length && isTableSeparator(lines[idx + 1])) return true;
+      return false;
+    }
+    function renderMarkdown(md) {
+      var lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+      var out = [];
+      var i = 0;
+      while (i < lines.length) {
+        var line = lines[i];
+        if (!line.trim()) { i++; continue; }
+
+        // 代码围栏
+        if (/^\s*```/.test(line)) {
+          i++;
+          var codeLines = [];
+          while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) { codeLines.push(lines[i]); i++; }
+          if (i < lines.length) i++;
+          out.push('<pre class="about-plan-code"><code>' + escapeHtml(codeLines.join("\n")) + "</code></pre>");
+          continue;
+        }
+
+        // 标题
+        var hm = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (hm) {
+          var level = hm[1].length;
+          out.push("<h" + level + ">" + renderInline(hm[2]) + "</h" + level + ">");
+          i++;
+          continue;
+        }
+
+        // 分隔线
+        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+          out.push("<hr>");
+          i++;
+          continue;
+        }
+
+        // 表格
+        if (line.indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+          var headers = splitTableRow(line);
+          i += 2;
+          var rows = [];
+          while (i < lines.length && lines[i].trim() && lines[i].indexOf("|") !== -1) {
+            rows.push(splitTableRow(lines[i]));
+            i++;
+          }
+          var tableHtml = '<div class="about-plan-table-wrap"><table><thead><tr>' +
+            headers.map(function (h) { return "<th>" + renderInline(h) + "</th>"; }).join("") +
+            "</tr></thead><tbody>";
+          rows.forEach(function (row) {
+            tableHtml += "<tr>" + headers.map(function (_, idx) { return "<td>" + renderInline(row[idx] || "") + "</td>"; }).join("") + "</tr>";
+          });
+          tableHtml += "</tbody></table></div>";
+          out.push(tableHtml);
+          continue;
+        }
+
+        // 引用
+        if (/^\s*>\s?/.test(line)) {
+          var qLines = [];
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            qLines.push(lines[i].replace(/^\s*>\s?/, ""));
+            i++;
+          }
+          out.push("<blockquote>" + renderMarkdown(qLines.join("\n")) + "</blockquote>");
+          continue;
+        }
+
+        // 无序列表 / 待办列表
+        if (/^\s*[-*+]\s+/.test(line)) {
+          var items = [];
+          var hasTask = false;
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            var raw = lines[i].replace(/^\s*[-*+]\s+/, "");
+            var tm = raw.match(/^\[([ xX])\]\s+(.*)$/);
+            if (tm) {
+              hasTask = true;
+              var checked = tm[1].toLowerCase() === "x";
+              items.push('<li class="plan-task"><span class="plan-check' + (checked ? " is-checked" : "") + '" aria-hidden="true">' + (checked ? "✓" : "") + "</span><span>" + renderInline(tm[2]) + "</span></li>");
+            } else {
+              items.push("<li>" + renderInline(raw) + "</li>");
+            }
+            i++;
+          }
+          out.push("<ul" + (hasTask ? ' class="plan-task-list"' : "") + ">" + items.join("") + "</ul>");
+          continue;
+        }
+
+        // 有序列表
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          var oitems = [];
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+            oitems.push("<li>" + renderInline(lines[i].replace(/^\s*\d+[.)]\s+/, "")) + "</li>");
+            i++;
+          }
+          out.push("<ol>" + oitems.join("") + "</ol>");
+          continue;
+        }
+
+        // 段落
+        var para = [];
+        while (i < lines.length && lines[i].trim()) {
+          if (para.length && isBlockStart(lines, i)) break;
+          para.push(renderInline(lines[i].trim()));
+          i++;
+        }
+        out.push("<p>" + para.join("<br>") + "</p>");
+      }
+      return out.join("");
+    }
+
+    function renderPreview() {
+      if (!previewEl) return;
+      var html = renderMarkdown(input.value);
+      if (html) previewEl.innerHTML = html;
+      else previewEl.innerHTML = '<p class="about-plan-preview-empty">还没有内容，点「编辑」开始写。</p>';
+    }
+    function setMode(mode) {
+      currentMode = mode === "preview" ? "preview" : "edit";
+      modeBtns.forEach(function (btn) {
+        var on = btn.getAttribute("data-plan-mode") === currentMode;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      if (editorWrap) editorWrap.hidden = currentMode !== "edit";
+      if (previewEl) {
+        previewEl.hidden = currentMode !== "preview";
+        if (currentMode === "preview") renderPreview();
+      }
+    }
+    function buildMarkdown() {
+      var title = (titleInput ? titleInput.value : "").trim();
+      var body = input.value.replace(/\s+$/, "");
+      if (!title) return body + (body ? "\n" : "");
+      if (/^#\s+/.test(body)) return body + "\n";
+      return "# " + title + (body ? "\n\n" + body : "") + "\n";
     }
     function copyTextFallback(text, callback) {
       function fallback() {
@@ -321,50 +501,87 @@
         fallback();
       }
     }
+    function scheduleSave() {
+      if (statusEl) statusEl.textContent = "保存中…";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        persist("已保存");
+        if (currentMode === "preview") renderPreview();
+      }, 450);
+    }
 
     var saved = readPlan();
     if (saved) {
-      input.value = saved.text;
-      updateMeta(saved.text, saved.updatedAt);
+      if (titleInput) titleInput.value = saved.title || "";
+      input.value = saved.text || "";
+      updateMeta(saved.text || "", saved.updatedAt);
       if (statusEl) statusEl.textContent = "已从本地读取";
+      setMode((saved.text || "").trim() ? "preview" : "edit");
     } else {
       updateMeta("", "");
       if (statusEl) statusEl.textContent = "自动保存";
+      setMode("edit");
     }
 
-    input.addEventListener("input", function () {
-      if (statusEl) statusEl.textContent = "保存中…";
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(function () { persist("已保存"); }, 450);
-    });
-    input.addEventListener("blur", function () {
-      clearTimeout(saveTimer);
-      persist("已保存");
+    if (titleInput) {
+      titleInput.addEventListener("input", scheduleSave);
+      titleInput.addEventListener("blur", function () { clearTimeout(saveTimer); persist("已保存"); });
+    }
+    input.addEventListener("input", scheduleSave);
+    input.addEventListener("blur", function () { clearTimeout(saveTimer); persist("已保存"); });
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.getAttribute("data-plan-mode") === "preview") {
+          clearTimeout(saveTimer);
+          persist("已保存");
+        }
+        setMode(btn.getAttribute("data-plan-mode"));
+      });
     });
 
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         clearTimeout(saveTimer);
         persist("已保存");
-        if (!input.value.trim()) {
-          if (statusEl) statusEl.textContent = "还没有内容可复制";
-          return;
-        }
-        copyTextFallback(input.value, function (ok) {
-          if (statusEl) statusEl.textContent = ok ? "已复制内容" : "复制失败，请手动复制";
+        var md = buildMarkdown();
+        if (!md.trim()) { if (statusEl) statusEl.textContent = "还没有内容可复制"; return; }
+        copyTextFallback(md, function (ok) {
+          if (statusEl) statusEl.textContent = ok ? "已复制 Markdown" : "复制失败，请手动复制";
           var old = copyBtn.textContent;
           copyBtn.textContent = ok ? "已复制 ✓" : "复制失败";
           setTimeout(function () { copyBtn.textContent = old; }, 1500);
         });
       });
     }
+    if (downloadBtn) {
+      downloadBtn.addEventListener("click", function () {
+        clearTimeout(saveTimer);
+        persist("已保存");
+        var md = buildMarkdown();
+        if (!md.trim()) { if (statusEl) statusEl.textContent = "还没有内容可下载"; return; }
+        var rawName = (titleInput ? titleInput.value.trim() : "") || "我的规划";
+        var safeName = rawName.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").slice(0, 50) || "我的规划";
+        var blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = safeName + ".md";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        if (statusEl) statusEl.textContent = "已下载 .md";
+      });
+    }
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
-        if (!input.value.trim()) return;
-        if (!window.confirm("清空学习计划？")) return;
+        if (!input.value.trim() && !(titleInput && titleInput.value.trim())) return;
+        if (!window.confirm("清空这份规划的名称和内容？")) return;
+        if (titleInput) titleInput.value = "";
         input.value = "";
         clearTimeout(saveTimer);
         persist("已清空");
+        setMode("edit");
         input.focus();
       });
     }

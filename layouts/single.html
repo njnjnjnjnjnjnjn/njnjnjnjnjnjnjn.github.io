@@ -127,19 +127,30 @@
   {{- end }}
   <section class="glass-panel about-plan-card" data-about-plan>
     <div class="about-plan-head">
-      <div>
-        <h2 class="about-plan-title">学习计划 · 随记</h2>
-        <p class="about-plan-sub">写计划、目标或想法都行，自动保存在当前浏览器，不同设备不同步</p>
+      <div class="about-plan-title-wrap">
+        <input class="about-plan-name" data-plan-name type="text" maxlength="60" placeholder="给这份规划起个名字" aria-label="规划名称" autocomplete="off">
+        <p class="about-plan-sub">支持 Markdown，自动保存在当前浏览器，不同设备不同步</p>
       </div>
       <span class="about-plan-status" data-plan-status role="status" aria-live="polite">自动保存</span>
     </div>
-    <textarea class="about-plan-input" data-plan-input rows="10" placeholder="- [ ] 今天的计划&#10;- [ ] 本周要完成的目标&#10;……直接在这里写" aria-label="学习计划和随记"></textarea>
-    <div class="about-plan-foot">
-      <span class="about-plan-meta" data-plan-meta>0 字 · 上次保存：—</span>
+    <div class="about-plan-toolbar">
+      <div class="about-plan-modes" role="tablist" aria-label="规划视图">
+        <button type="button" class="about-plan-mode is-active" data-plan-mode="edit" role="tab" aria-selected="true">编辑</button>
+        <button type="button" class="about-plan-mode" data-plan-mode="preview" role="tab" aria-selected="false">预览</button>
+      </div>
       <div class="about-plan-actions">
-        <button type="button" class="about-plan-btn" data-plan-copy>复制内容</button>
+        <button type="button" class="about-plan-btn" data-plan-copy>复制 Markdown</button>
+        <button type="button" class="about-plan-btn" data-plan-download>下载 .md</button>
         <button type="button" class="about-plan-btn ghost" data-plan-clear>清空</button>
       </div>
+    </div>
+    <div class="about-plan-editor" data-plan-editor>
+      <textarea class="about-plan-input" data-plan-input rows="10" placeholder="- [ ] 今天的计划&#10;- [ ] 本周要完成的目标&#10;……用 Markdown 直接写正文，标题写在上面" aria-label="规划内容（Markdown）"></textarea>
+    </div>
+    <div class="about-plan-preview" data-plan-preview hidden></div>
+    <div class="about-plan-foot">
+      <span class="about-plan-meta" data-plan-meta>0 字 · 上次保存：—</span>
+      <span class="about-plan-hint">支持标题、列表、待办、加粗、代码块、链接和表格</span>
     </div>
   </section>
 </div>
