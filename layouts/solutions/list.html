@@ -335,10 +335,20 @@
         <div class="local-data-bar">
           <div class="local-data-info">
             <span class="local-data-title">本地学习数据</span>
-            <span class="local-data-hint">只保存在当前浏览器：学习状态（待复习 / 已掌握 / 二刷）、题解笔记、星标收藏的题目、自定义题单；换设备不同步，清缓存会丢，记得导出备份</span>
+            <p class="local-data-hint">只存在当前浏览器，不上传 GitHub；换设备不同步，清缓存会丢。具体包括：</p>
+            <ul class="local-data-list">
+              <li><strong>学习状态</strong>：题解页标记的「待复习 / 已掌握 / 二刷」</li>
+              <li><strong>题解笔记</strong>：题解页底部「我的笔记 · 错题本」里写的内容</li>
+              <li><strong>收藏</strong>：在题解卡片或题解页点 ☆ 收藏的题目，可按「收藏」筛选</li>
+              <li><strong>自定义题单</strong>：题解页「加入题单」创建的分组，可按题单筛选</li>
+              <li><strong>其他偏好</strong>：最近浏览、最近搜索、代码语言、代码字号、自动换行</li>
+              <li><strong>关于页规划</strong>：「我的规划」里的名称和内容；随备份一起导出，汇总里也会附上</li>
+            </ul>
+            <span class="local-data-hint">建议定期下载备份：JSON 用来日后恢复，Markdown 汇总用来直接查看或贴回 GitHub。</span>
           </div>
           <div class="local-data-actions">
-            <button type="button" class="local-data-btn" data-data-export>导出备份</button>
+            <button type="button" class="local-data-btn" data-data-export>下载备份 .json</button>
+            <button type="button" class="local-data-btn" data-data-download-md>下载汇总 .md</button>
             <label class="local-data-btn local-data-import">导入备份<input type="file" accept=".json,application/json" data-data-import hidden></label>
             <button type="button" class="local-data-btn" data-data-copy-notes>复制全部笔记 Markdown</button>
             <span class="local-data-status" data-local-data-status role="status" aria-live="polite"></span>

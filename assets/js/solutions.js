@@ -14,7 +14,7 @@
     codeWrap: "dsh-code-wrap"
   };
   var STATUS_CLASSES = { "待复习": "is-review", "已掌握": "is-mastered", "二刷": "is-redo" };
-  var MANAGED_PREFIXES = ["dsh-solution-", "dsh-code-", "dsh-recent-"];
+  var MANAGED_PREFIXES = ["dsh-solution-", "dsh-code-", "dsh-recent-", "dsh-about-"];
 
   function readRaw(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -593,9 +593,11 @@
 
   function noteStorageKey(permalink) { return KEYS.notePrefix + permalink; }
 
-  function noteMarkdown(meta, note) {
+  function noteMarkdown(meta, note, level) {
+    var heading = level === 3 ? "###" : "##";
+    var subheading = level === 3 ? "####" : "###";
     var lines = [];
-    lines.push("## " + meta.title);
+    lines.push(heading + " " + meta.title);
     var source = [];
     if (meta.platform) source.push(meta.platform + (meta.problemId ? " #" + meta.problemId : ""));
     if (meta.difficulty) source.push("难度：" + meta.difficulty);
@@ -607,7 +609,7 @@
     if (meta.url) lines.push("- 链接：" + meta.url);
     if (note && note.updatedAt) lines.push("- 笔记更新：" + formatDateTime(note.updatedAt));
     lines.push("");
-    lines.push("### 我的笔记");
+    lines.push(subheading + " 我的笔记");
     lines.push("");
     lines.push((note && note.text ? note.text.trim() : "（暂无笔记）"));
     return lines.join("\n");
@@ -913,11 +915,105 @@
     return data;
   }
 
+  function buildLearningSummary(root) {
+    var cards = Array.prototype.slice.call(root.querySelectorAll(".solution-item"));
+    var favorites = getFavorites();
+    var lists = getLists();
+    var statusLines = [];
+    var favoriteLines = [];
+    var noteSections = [];
+
+    cards.forEach(function (card) {
+      var permalink = card.getAttribute("data-permalink") || "";
+      var title = card.getAttribute("data-title") || permalink;
+      var platform = card.getAttribute("data-platform") || "";
+      var problemId = card.getAttribute("data-problem-id") || "";
+      var label = "**" + title + "**" + (platform ? "（" + platform + (problemId ? " #" + problemId : "") + "）" : "");
+      var status = readRaw(KEYS.statusPrefix + permalink) || "";
+      if (status) statusLines.push("- " + label + "：" + status);
+      if (favorites.indexOf(permalink) !== -1) favoriteLines.push("- " + label + " — " + location.origin + permalink);
+      var note = readJSON(noteStorageKey(permalink), null);
+      if (note && typeof note.text === "string" && note.text.trim()) {
+        noteSections.push(noteMarkdown({
+          title: title,
+          platform: platform,
+          problemId: problemId,
+          difficulty: card.getAttribute("data-difficulty") || "",
+          topics: (card.getAttribute("data-topics") || "").split("|").filter(Boolean).join(" "),
+          status: status || "未标记",
+          favorite: favorites.indexOf(permalink) !== -1,
+          lists: lists.filter(function (l) { return l.items.indexOf(permalink) !== -1; }).map(function (l) { return l.name; }),
+          url: location.origin + permalink
+        }, note, 3));
+      }
+    });
+
+    var listSections = lists.map(function (list) {
+      var out = ["### " + list.name + "（" + list.items.length + " 题）"];
+      if (!list.items.length) out.push("- （空）");
+      list.items.forEach(function (permalink) {
+        var card = cards.filter(function (c) { return c.getAttribute("data-permalink") === permalink; })[0];
+        out.push("- " + (card ? "**" + (card.getAttribute("data-title") || permalink) + "**" : "`" + permalink + "`"));
+      });
+      return out.join("\n");
+    });
+
+    var recent = readJSON(KEYS.recentViews, []);
+    if (!Array.isArray(recent)) recent = [];
+    var recentLines = recent.filter(function (x) { return x && typeof x.title === "string" && typeof x.permalink === "string"; }).map(function (x) {
+      return "- " + formatDateTime(x.visitedAt) + " · [" + x.title + "](" + location.origin + x.permalink + ")";
+    });
+
+    var LANG_NAMES = { cpp: "C++", c: "C", python: "Python", java: "Java", go: "Go", rust: "Rust", javascript: "JavaScript", typescript: "TypeScript", csharp: "C#", kotlin: "Kotlin", swift: "Swift", php: "PHP", ruby: "Ruby", scala: "Scala", sql: "SQL" };
+    var prefLines = [];
+    var langPref = readRaw(KEYS.codeLang) || "";
+    if (langPref) prefLines.push("- 代码语言偏好：" + (LANG_NAMES[langPref] || langPref));
+    var fontPref = readRaw(KEYS.codeFont) || "";
+    if (fontPref) prefLines.push("- 代码字号：" + fontPref + "px");
+    var wrapPref = readRaw(KEYS.codeWrap);
+    if (wrapPref === "1" || wrapPref === "0") prefLines.push("- 自动换行：" + (wrapPref === "1" ? "开" : "关"));
+
+    var planLines = [];
+    var plans = readJSON("dsh-about-plans", null);
+    if (!Array.isArray(plans)) {
+      var oldPlan = readJSON("dsh-about-plan", null);
+      if (oldPlan && typeof oldPlan.text === "string") plans = [{ name: oldPlan.title || "未命名规划", content: oldPlan.text, updatedAt: oldPlan.updatedAt || "" }];
+      else plans = [];
+    }
+    plans.forEach(function (p) {
+      if (!p || ((!p.name || !p.name.trim()) && (!p.content || !p.content.trim()))) return;
+      var block = ["### " + ((p.name || "").trim() || "未命名规划")];
+      if (p.updatedAt) block.push("- 更新时间：" + formatDateTime(p.updatedAt));
+      block.push("");
+      block.push((p.content || "").trim() || "（暂无正文）");
+      planLines.push(block.join("\n"));
+    });
+
+    var hasAnything = statusLines.length || favoriteLines.length || noteSections.length || lists.length || recentLines.length || prefLines.length || planLines.length;
+    if (!hasAnything) return "";
+
+    var parts = [];
+    parts.push("# 本地学习数据汇总");
+    parts.push("");
+    parts.push("> 导出时间：" + formatDateTime(new Date().toISOString()));
+    parts.push("> 说明：这些内容只保存在当前浏览器；学习状态、收藏、题单和偏好不是题解正文，恢复请使用 JSON 备份。");
+    parts.push("");
+    if (statusLines.length) { parts.push("## 学习状态"); parts.push(""); parts.push(statusLines.join("\n")); parts.push(""); }
+    if (favoriteLines.length) { parts.push("## 收藏的题目"); parts.push(""); parts.push(favoriteLines.join("\n")); parts.push(""); }
+    if (listSections.length) { parts.push("## 自定义题单"); parts.push(""); parts.push(listSections.join("\n\n")); parts.push(""); }
+    if (noteSections.length) { parts.push("## 我的笔记"); parts.push(""); parts.push(noteSections.join("\n\n---\n\n")); parts.push(""); }
+    if (recentLines.length) { parts.push("## 最近浏览"); parts.push(""); parts.push(recentLines.join("\n")); parts.push(""); }
+    if (prefLines.length) { parts.push("## 代码与显示偏好"); parts.push(""); parts.push(prefLines.join("\n")); parts.push(""); }
+    if (planLines.length) { parts.push("## 关于页的本地规划"); parts.push(""); parts.push(planLines.join("\n\n---\n\n")); parts.push(""); }
+    return parts.join("\n").replace(/\n+$/, "") + "\n";
+  }
+
   function initDataTools() {
     var root = document.querySelector(".solutions-dashboard");
     if (!root) return;
     var statusEl = root.querySelector("[data-local-data-status]");
     var exportBtn = root.querySelector("[data-data-export]");
+    var downloadMdBtn = root.querySelector("[data-data-download-md]");
     var importInput = root.querySelector("[data-data-import]");
     var copyAllBtn = root.querySelector("[data-data-copy-notes]");
 
@@ -936,6 +1032,22 @@
       });
     }
 
+    if (downloadMdBtn) {
+      downloadMdBtn.addEventListener("click", function () {
+        var md = buildLearningSummary(root);
+        if (!md.trim()) {
+          setStatus("还没有本地学习数据可下载");
+          flashButton(downloadMdBtn, "暂无数据");
+          return;
+        }
+        var now = new Date();
+        var filename = "blog-learning-summary-" + now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate()) + ".md";
+        downloadText(filename, md, "text/markdown;charset=utf-8");
+        flashButton(downloadMdBtn, "已下载 ✓");
+        setStatus("学习汇总已下载：" + filename);
+      });
+    }
+
     if (importInput) {
       importInput.addEventListener("change", function () {
         var file = importInput.files && importInput.files[0];
@@ -946,7 +1058,7 @@
           if (!parsed || typeof parsed !== "object" || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
             throw new Error("invalid data");
           }
-          if (!window.confirm("导入备份会覆盖当前浏览器里的学习状态、笔记、收藏和题单，继续吗？")) return;
+          if (!window.confirm("导入备份会覆盖当前浏览器里的学习状态、笔记、收藏、题单、偏好和关于页规划，继续吗？")) return;
           var managedKeys = [];
           try {
             for (var i = 0; i < localStorage.length; i++) {
