@@ -126,177 +126,226 @@
     </div>
   </header>
 
-
   <div class="solutions-top">
-    <section class="home-card solutions-list-card" id="solution-list" aria-label="题解列表">
-      <div class="home-card-head">
-        <div>
-          <h2 class="home-card-title">题目列表</h2>
-          <p class="home-card-sub">点难度、平台、标签或状态可以筛选</p>
-        </div>
-        <span class="solution-total">共 <strong data-visible-count>{{ $total }}</strong> 道</span>
-      </div>
-
-      <div class="solutions-filters">
-        <div class="filter-row" data-filter-group="difficulty">
-          <span class="filter-label">难度</span>
-          <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
-          {{- range $diffRows }}
-          <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
-          {{- end }}
-        </div>
-        <div class="filter-row" data-filter-group="platform">
-          <span class="filter-label">平台</span>
-          <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
-          {{- range $platforms }}
-          <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
-          {{- end }}
-        </div>
-        <div class="filter-row" data-filter-group="topic">
-          <span class="filter-label">标签</span>
-          <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
-          {{- range $topics }}
-          <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
-          {{- end }}
-        </div>
-        <div class="filter-row" data-filter-group="status">
-          <span class="filter-label">状态</span>
-          <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
-          <button type="button" class="filter-chip" data-filter-value="待复习">待复习</button>
-          <button type="button" class="filter-chip" data-filter-value="已掌握">已掌握</button>
-          <button type="button" class="filter-chip" data-filter-value="二刷">二刷</button>
-        </div>
-      </div>
-
-      <div class="solution-list">
-        {{- range $solutions }}
-        {{- $diff := .Params.difficulty | default "简单" -}}
-        {{- $diffClass := "easy" -}}
-        {{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
-        <article class="solution-item" data-difficulty="{{ $diff }}" data-platform="{{ .Params.platform }}" data-topics="{{ delimit (.Params.topics | default (slice)) "|" }}" data-permalink="{{ .RelPermalink }}">
-          <div class="solution-item-head">
-            <div class="solution-badges">
-              <span class="sol-platform">{{ .Params.platform }}</span>
-              {{- with .Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
-              <span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span>
-              {{- range (.Params.languages | default (slice)) }}<span class="lang-pill">{{ . }}</span>{{ end }}
-              <span class="solution-card-status" data-solution-card-status data-solution-permalink="{{ .RelPermalink }}" hidden></span>
+    <section class="home-card ability-card" aria-label="算法能力维度">
+            <div class="home-card-head">
+              <div>
+                <h2 class="home-card-title">算法能力维度</h2>
+                <p class="home-card-sub">按已收录题解的标签自动统计，不做自评</p>
+              </div>
+              <span class="ability-count">已覆盖 <strong>{{ $covered }}</strong> / {{ len $dims }} 个维度</span>
             </div>
-            <time class="solution-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
-          </div>
-          <h3 class="solution-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-          {{- with .RawSummary }}<p class="solution-summary">{{ . }}</p>{{ end }}
-          <div class="solution-item-foot">
-            <div class="solutions-tags">
-              {{- range (.Params.topics | default (slice)) }}<span class="topic-chip">#{{ . }}</span>{{ end }}
+            <div class="ability-body">
+              <div class="ability-radar" data-ability-chart aria-label="算法能力维度雷达图"></div>
+              <div class="ability-legend" data-ability-legend></div>
             </div>
-            <div class="solution-complexity">
-              {{- with .Params.time_complexity }}<span class="complexity-pill">时间 {{ . }}</span>{{ end }}
-              {{- with .Params.space_complexity }}<span class="complexity-pill">空间 {{ . }}</span>{{ end }}
-            </div>
-          </div>
-        </article>
-        {{- end }}
-      </div>
-      <p class="solutions-empty" data-solutions-empty hidden>没有符合条件的题解</p>
-    </section>
+          </section>
 
     <aside class="solutions-side" aria-label="题解数据概览">
-      <section class="home-card ability-card" aria-label="算法能力维度">
+      <section class="home-card solution-stats-card">
+              <div class="home-card-head">
+                <h2 class="home-card-title">题目分布</h2>
+                <span class="home-card-note">难度</span>
+              </div>
+              <div class="dist-list">
+                {{- range $diffRows }}
+                {{- $w := 0 -}}
+                {{- if gt $total 0 -}}{{- $w = div (mul .count 100) $total -}}{{- end -}}
+                <div class="dist-row">
+                  <span class="dist-name diff-text-{{ .class }}">{{ .name }}</span>
+                  <span class="ability-track"><span class="ability-fill dist-fill-{{ .class }}" style="width: {{ $w }}%"></span></span>
+                  <span class="dist-count">{{ .count }}</span>
+                </div>
+                {{- end }}
+              </div>
+              {{- with $platforms }}
+              <div class="platform-stats">
+                {{- range . }}
+                <span class="platform-chip">{{ .name }} <b>{{ .count }}</b></span>
+                {{- end }}
+              </div>
+              {{- end }}
+            </section>
+
+      <section class="home-card recent-views-card" data-recent-views-card hidden>
         <div class="home-card-head">
           <div>
-            <h2 class="home-card-title">算法能力维度</h2>
-            <p class="home-card-sub">按已收录题解的标签自动统计，不做自评</p>
+            <h2 class="home-card-title">最近浏览</h2>
+            <p class="home-card-sub">只记录在当前浏览器</p>
           </div>
-          <span class="ability-count">已覆盖 <strong>{{ $covered }}</strong> / {{ len $dims }} 个维度</span>
+          <span class="home-card-note">最近 5 题</span>
         </div>
-        <div class="ability-body">
-          <div class="ability-radar" data-ability-chart aria-label="算法能力维度雷达图"></div>
-          <div class="ability-legend" data-ability-legend></div>
-        </div>
-      </section>
-
-      <section class="home-card solution-stats-card">
-        <div class="home-card-head">
-          <h2 class="home-card-title">题目分布</h2>
-          <span class="home-card-note">难度</span>
-        </div>
-        <div class="dist-list">
-          {{- range $diffRows }}
-          {{- $w := 0 -}}
-          {{- if gt $total 0 -}}{{- $w = div (mul .count 100) $total -}}{{- end -}}
-          <div class="dist-row">
-            <span class="dist-name diff-text-{{ .class }}">{{ .name }}</span>
-            <span class="ability-track"><span class="ability-fill dist-fill-{{ .class }}" style="width: {{ $w }}%"></span></span>
-            <span class="dist-count">{{ .count }}</span>
-          </div>
-          {{- end }}
-        </div>
-        {{- with $platforms }}
-        <div class="platform-stats">
-          {{- range . }}
-          <span class="platform-chip">{{ .name }} <b>{{ .count }}</b></span>
-          {{- end }}
-        </div>
-        {{- end }}
+        <div class="recent-views-list" data-recent-views></div>
       </section>
     </aside>
   </div>
 
   <section class="home-card heat-card solutions-heat-card" aria-label="过去一年的刷题足迹">
-    <div class="home-card-head">
-      <div>
-        <h2 class="home-card-title">刷题足迹</h2>
-        <p class="home-card-sub">过去一年发布题解的日期</p>
-      </div>
-      <span class="heat-card-meta">过去一年 · {{ len $dayMap }} 天有更新</span>
-    </div>
-    <div class="heatmap-scroll">
-      <div class="heatmap-body">
-        <div class="heatmap-weekdays" aria-hidden="true">
-          <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span>
+      <div class="home-card-head">
+        <div>
+          <h2 class="home-card-title">刷题足迹</h2>
+          <p class="home-card-sub">过去一年发布题解的日期</p>
         </div>
-        <div class="heatmap-main">
-          <div class="heatmap-months" aria-hidden="true">
-            {{- range $months }}
-            <span style="grid-column: {{ .start }} / span {{ .span }}">{{ .label }}</span>
-            {{- end }}
+        <span class="heat-card-meta">过去一年 · {{ len $dayMap }} 天有更新</span>
+      </div>
+      <div class="heatmap-scroll">
+        <div class="heatmap-body">
+          <div class="heatmap-weekdays" aria-hidden="true">
+            <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span>
           </div>
-          <div class="heatmap-grid" role="img" aria-label="过去一年每天的题解发布数量">
-            {{- range $col := $weeks -}}
-              {{- range $row := $rows -}}
-                {{- $day := $start.AddDate 0 0 (add (mul $col 7) $row) -}}
-                {{- $key := $day.Format "2006-01-02" -}}
-                {{- if gt $key $todayKey -}}
-                  <span class="hm-cell is-future" aria-hidden="true"></span>
-                {{- else -}}
-                  {{- $items := index $dayMap $key | default (slice) -}}
-                  {{- $count := len $items -}}
-                  {{- $level := 0 -}}
-                  {{- if eq $count 1 -}}{{- $level = 2 -}}
-                  {{- else if eq $count 2 -}}{{- $level = 3 -}}
-                  {{- else if gt $count 2 -}}{{- $level = 4 -}}
-                  {{- end -}}
-                  {{- if $count -}}
-                    {{- $titles := slice -}}
-                    {{- range $items -}}{{- $titles = $titles | append .Title -}}{{- end -}}
-                    <a class="hm-cell lv{{ $level }}" href="{{ (index $items 0).RelPermalink }}" data-date="{{ $key }}" data-count="{{ $count }}" title="{{ $key }} · {{ $count }} 篇题解：{{ delimit $titles "、" }}" aria-label="{{ $key }}，{{ $count }} 篇题解"></a>
+          <div class="heatmap-main">
+            <div class="heatmap-months" aria-hidden="true">
+              {{- range $months }}
+              <span style="grid-column: {{ .start }} / span {{ .span }}">{{ .label }}</span>
+              {{- end }}
+            </div>
+            <div class="heatmap-grid" role="img" aria-label="过去一年每天的题解发布数量">
+              {{- range $col := $weeks -}}
+                {{- range $row := $rows -}}
+                  {{- $day := $start.AddDate 0 0 (add (mul $col 7) $row) -}}
+                  {{- $key := $day.Format "2006-01-02" -}}
+                  {{- if gt $key $todayKey -}}
+                    <span class="hm-cell is-future" aria-hidden="true"></span>
                   {{- else -}}
-                    <span class="hm-cell lv0" data-date="{{ $key }}" data-count="0" title="{{ $key }} · 没有题解"></span>
+                    {{- $items := index $dayMap $key | default (slice) -}}
+                    {{- $count := len $items -}}
+                    {{- $level := 0 -}}
+                    {{- if eq $count 1 -}}{{- $level = 2 -}}
+                    {{- else if eq $count 2 -}}{{- $level = 3 -}}
+                    {{- else if gt $count 2 -}}{{- $level = 4 -}}
+                    {{- end -}}
+                    {{- if $count -}}
+                      {{- $titles := slice -}}
+                      {{- range $items -}}{{- $titles = $titles | append .Title -}}{{- end -}}
+                      <a class="hm-cell lv{{ $level }}" href="{{ (index $items 0).RelPermalink }}" data-date="{{ $key }}" data-count="{{ $count }}" title="{{ $key }} · {{ $count }} 篇题解：{{ delimit $titles "、" }}" aria-label="{{ $key }}，{{ $count }} 篇题解"></a>
+                    {{- else -}}
+                      <span class="hm-cell lv0" data-date="{{ $key }}" data-count="0" title="{{ $key }} · 没有题解"></span>
+                    {{- end -}}
                   {{- end -}}
                 {{- end -}}
               {{- end -}}
-            {{- end -}}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="heat-legend" aria-hidden="true">
-      <span>少</span>
-      <i class="heat-box lv0"></i><i class="heat-box lv1"></i><i class="heat-box lv2"></i><i class="heat-box lv3"></i><i class="heat-box lv4"></i>
-      <span>多</span>
-    </div>
-  </section>
+      <div class="heat-legend" aria-hidden="true">
+        <span>少</span>
+        <i class="heat-box lv0"></i><i class="heat-box lv1"></i><i class="heat-box lv2"></i><i class="heat-box lv3"></i><i class="heat-box lv4"></i>
+        <span>多</span>
+      </div>
+    </section>
+
+  <section class="home-card solutions-list-card" id="solution-list" aria-label="题解列表">
+        <div class="home-card-head">
+          <div>
+            <h2 class="home-card-title">题目列表</h2>
+            <p class="home-card-sub">搜索、难度、平台、标签、状态和题单都能筛选</p>
+          </div>
+          <span class="solution-total">共 <strong data-visible-count>{{ $total }}</strong> 道</span>
+        </div>
+
+        <div class="solution-search-row">
+          <div class="solution-search-box">
+            <span class="solution-search-icon" aria-hidden="true">⌕</span>
+            <input type="search" class="solution-search-input" data-solution-search placeholder="搜索题目、标签或思路…" aria-label="搜索题解" autocomplete="off">
+          </div>
+          <div class="solution-picks">
+            <button type="button" class="solution-pick-btn" data-solution-random>随机一题</button>
+            <button type="button" class="solution-pick-btn" data-solution-daily>每日一题</button>
+          </div>
+        </div>
+        <div class="recent-searches" data-recent-searches hidden>
+          <span class="recent-searches-label">最近搜索</span>
+          <div class="recent-searches-list" data-recent-searches-list></div>
+        </div>
+
+        <div class="solutions-filters">
+          <div class="filter-row" data-filter-group="difficulty">
+            <span class="filter-label">难度</span>
+            <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+            {{- range $diffRows }}
+            <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+            {{- end }}
+          </div>
+          <div class="filter-row" data-filter-group="platform">
+            <span class="filter-label">平台</span>
+            <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+            {{- range $platforms }}
+            <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+            {{- end }}
+          </div>
+          <div class="filter-row" data-filter-group="topic">
+            <span class="filter-label">标签</span>
+            <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+            {{- range $topics }}
+            <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+            {{- end }}
+          </div>
+          <div class="filter-row" data-filter-group="status">
+            <span class="filter-label">状态</span>
+            <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+            <button type="button" class="filter-chip" data-filter-value="待复习">待复习</button>
+            <button type="button" class="filter-chip" data-filter-value="已掌握">已掌握</button>
+            <button type="button" class="filter-chip" data-filter-value="二刷">二刷</button>
+          </div>
+          <div class="filter-row" data-filter-group="collection">
+            <span class="filter-label">题单</span>
+            <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+            <button type="button" class="filter-chip" data-filter-value="收藏">收藏</button>
+            <span class="custom-collection-filters" data-custom-list-filters></span>
+          </div>
+        </div>
+
+        <div class="solution-list">
+          {{- range $solutions }}
+          {{- $diff := .Params.difficulty | default "简单" -}}
+          {{- $diffClass := "easy" -}}
+          {{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
+          <article class="solution-item" data-title="{{ .Title }}" data-problem-id="{{ .Params.problem_id }}" data-difficulty="{{ $diff }}" data-platform="{{ .Params.platform }}" data-topics="{{ delimit (.Params.topics | default (slice)) "|" }}" data-permalink="{{ .RelPermalink }}">
+            <div class="solution-item-head">
+              <div class="solution-badges">
+                <span class="sol-platform">{{ .Params.platform }}</span>
+                {{- with .Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
+                <span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span>
+                {{- range (.Params.languages | default (slice)) }}<span class="lang-pill">{{ . }}</span>{{ end }}
+                <span class="solution-card-status" data-solution-card-status data-solution-permalink="{{ .RelPermalink }}" hidden></span>
+                <span class="solution-note-badge" data-solution-note-badge data-solution-permalink="{{ .RelPermalink }}" hidden>有笔记</span>
+              </div>
+              <div class="solution-item-side">
+                <time class="solution-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
+                <button type="button" class="favorite-toggle favorite-toggle-icon" data-favorite-toggle data-favorite-style="icon" data-solution-permalink="{{ .RelPermalink }}" aria-label="收藏这道题" aria-pressed="false" title="收藏">☆</button>
+              </div>
+            </div>
+            <h3 class="solution-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+            {{- with .RawSummary }}<p class="solution-summary">{{ . }}</p>{{ end }}
+            <div class="solution-item-foot">
+              <div class="solutions-tags">
+                {{- range (.Params.topics | default (slice)) }}<span class="topic-chip">#{{ . }}</span>{{ end }}
+              </div>
+              <div class="solution-complexity">
+                {{- with .Params.time_complexity }}<span class="complexity-pill">时间 {{ . }}</span>{{ end }}
+                {{- with .Params.space_complexity }}<span class="complexity-pill">空间 {{ . }}</span>{{ end }}
+              </div>
+            </div>
+          </article>
+          {{- end }}
+        </div>
+        <p class="solutions-empty" data-solutions-empty hidden>没有符合条件的题解</p>
+
+        <div class="local-data-bar">
+          <div class="local-data-info">
+            <span class="local-data-title">本地学习数据</span>
+            <span class="local-data-hint">状态、笔记、收藏和题单只保存在当前浏览器，记得导出备份</span>
+          </div>
+          <div class="local-data-actions">
+            <button type="button" class="local-data-btn" data-data-export>导出备份</button>
+            <label class="local-data-btn local-data-import">导入备份<input type="file" accept=".json,application/json" data-data-import hidden></label>
+            <button type="button" class="local-data-btn" data-data-copy-notes>复制全部笔记 Markdown</button>
+            <span class="local-data-status" data-local-data-status role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+</div>
 
 <script type="application/json" id="ability-data">{{ $radar | jsonify | safeJS }}</script>
 {{- with (resources.Get "js/solutions.js" | minify | fingerprint) }}

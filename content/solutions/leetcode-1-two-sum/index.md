@@ -10,7 +10,7 @@ languages: ["C++", "Python"]
 time_complexity: "O(N)"
 space_complexity: "O(N)"
 source_url: "https://leetcode.cn/problems/two-sum/"
-summary: "给定整数数组 nums 和整数目标值 target，找出和为 target 的两个整数并返回下标。从 O(N²) 暴力枚举优化到哈希表 O(N)。"
+summary: "一次遍历，用哈希表边找 target - x 边记录下标，时间 O(N)，空间 O(N)。"
 ---
 ## 题目描述
 
@@ -144,6 +144,5 @@ def twoSum2(nums: List[int], target: int) -> List[int]:
 
 - 时间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。对于每一个元素 `x`，我们可以 $O(1)$ 地寻找 `target - x`。
 - 空间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。主要为哈希表的开销。
-
 
 
