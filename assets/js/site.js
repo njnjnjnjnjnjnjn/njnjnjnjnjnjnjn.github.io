@@ -261,21 +261,17 @@
   }
 
   function initAboutPlan() {
-    var section = document.querySelector("[data-about-plan]");
+    var section = document.querySelector("[data-about-plans]");
     if (!section) return;
-    var KEY = "dsh-about-plan";
-    var titleInput = section.querySelector("[data-plan-name]");
-    var input = section.querySelector("[data-plan-input]");
-    var statusEl = section.querySelector("[data-plan-status]");
-    var metaEl = section.querySelector("[data-plan-meta]");
-    var editorWrap = section.querySelector("[data-plan-editor]");
-    var previewEl = section.querySelector("[data-plan-preview]");
-    var copyBtn = section.querySelector("[data-plan-copy]");
-    var downloadBtn = section.querySelector("[data-plan-download]");
-    var clearBtn = section.querySelector("[data-plan-clear]");
-    var modeBtns = Array.prototype.slice.call(section.querySelectorAll("[data-plan-mode]"));
-    var saveTimer = null;
-    var currentMode = "edit";
+    var NEW_KEY = "dsh-about-plans";
+    var OLD_KEY = "dsh-about-plan";
+    var listEl = section.querySelector("[data-plans-list]");
+    var addBtn = section.querySelector("[data-plans-add]");
+    var downloadAllBtn = section.querySelector("[data-plans-download-all]");
+    var saveFolderBtn = section.querySelector("[data-plans-save-folder]");
+    var globalStatusEl = section.querySelector("[data-plans-status]");
+    var plans = [];
+    var globalFlashTimer = null;
 
     function pad2(n) { return n < 10 ? "0" + n : "" + n; }
     function formatTime(iso) {
@@ -284,29 +280,92 @@
       if (isNaN(d.getTime())) return "—";
       return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
     }
-    function readPlan() {
-      try {
-        var raw = localStorage.getItem(KEY);
-        if (!raw) return null;
-        var parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed.text !== "string") return null;
-        return { title: typeof parsed.title === "string" ? parsed.title : "", text: parsed.text, updatedAt: parsed.updatedAt || "" };
-      } catch (e) { return null; }
+    function mk(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
     }
-    function updateMeta(text, updatedAt) {
-      if (metaEl) metaEl.textContent = (text ? text.length : 0) + " 字 · 上次保存：" + (updatedAt ? formatTime(updatedAt) : "—");
+    function genId() { return "plan-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function blankPlan() { return { id: genId(), name: "", content: "", updatedAt: "" }; }
+    function setGlobalStatus(text) {
+      if (!globalStatusEl) return;
+      globalStatusEl.textContent = text || "";
+      clearTimeout(globalFlashTimer);
+      if (text) globalFlashTimer = setTimeout(function () { if (globalStatusEl.textContent === text) globalStatusEl.textContent = ""; }, 5000);
     }
-    function persist(label) {
-      var title = titleInput ? titleInput.value : "";
-      var text = input.value;
-      var now = new Date().toISOString();
-      var hasContent = !!(title.trim() || text.trim());
+
+    function loadPlans() {
+      var raw = null;
+      try { raw = localStorage.getItem(NEW_KEY); } catch (e) { raw = null; }
+      if (raw) {
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            return arr.filter(function (p) { return p && typeof p.id === "string"; }).map(function (p) {
+              return { id: p.id, name: typeof p.name === "string" ? p.name : "", content: typeof p.content === "string" ? p.content : "", updatedAt: typeof p.updatedAt === "string" ? p.updatedAt : "" };
+            });
+          }
+        } catch (e) { /* 下面尝试旧版数据 */ }
+      }
       try {
-        if (hasContent) localStorage.setItem(KEY, JSON.stringify({ title: title, text: text, updatedAt: now }));
-        else localStorage.removeItem(KEY);
+        var oldRaw = localStorage.getItem(OLD_KEY);
+        if (oldRaw) {
+          var old = JSON.parse(oldRaw);
+          if (old && typeof old.text === "string" && (((old.title || "").trim()) || old.text.trim())) {
+            var migrated = [{ id: genId(), name: typeof old.title === "string" ? old.title : "", content: old.text, updatedAt: old.updatedAt || "" }];
+            localStorage.setItem(NEW_KEY, JSON.stringify(migrated));
+            localStorage.removeItem(OLD_KEY);
+            return migrated;
+          }
+        }
+      } catch (e) { /* 忽略旧数据解析错误 */ }
+      return [];
+    }
+
+    function savePlans() {
+      var toSave = plans.filter(function (p) { return (p.name || "").trim() || (p.content || "").trim(); });
+      try {
+        if (toSave.length) localStorage.setItem(NEW_KEY, JSON.stringify(toSave));
+        else localStorage.removeItem(NEW_KEY);
       } catch (e) { /* 浏览器禁用本地存储时跳过 */ }
-      updateMeta(text, hasContent ? now : "");
-      if (statusEl) statusEl.textContent = hasContent ? (label || "已保存") : "空白，未保存";
+    }
+
+    function buildPlanMarkdown(plan) {
+      var title = (plan.name || "").trim();
+      var body = (plan.content || "").replace(/\s+$/, "");
+      if (!title) return body + (body ? "\n" : "");
+      if (/^#\s+/.test(body)) return body + "\n";
+      return "# " + title + (body ? "\n\n" + body : "") + "\n";
+    }
+    function sanitizeFilename(name) {
+      return String(name || "").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").slice(0, 40).trim() || "未命名规划";
+    }
+    function planFileEntries() {
+      var used = {};
+      var entries = [];
+      plans.forEach(function (p) {
+        var md = buildPlanMarkdown(p);
+        if (!md.trim()) return;
+        var base = sanitizeFilename(p.name || "未命名规划");
+        var filename = base + ".md";
+        var n = 2;
+        while (used[filename.toLowerCase()]) { filename = base + "-" + n + ".md"; n++; }
+        used[filename.toLowerCase()] = true;
+        entries.push({ plan: p, filename: filename, markdown: md });
+      });
+      return entries;
+    }
+    function triggerDownload(filename, text) {
+      var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
     }
 
     // ---- 轻量 Markdown 渲染（先转义 HTML，只生成安全标签） ----
@@ -352,8 +411,6 @@
       while (i < lines.length) {
         var line = lines[i];
         if (!line.trim()) { i++; continue; }
-
-        // 代码围栏
         if (/^\s*```/.test(line)) {
           i++;
           var codeLines = [];
@@ -362,8 +419,6 @@
           out.push('<pre class="about-plan-code"><code>' + escapeHtml(codeLines.join("\n")) + "</code></pre>");
           continue;
         }
-
-        // 标题
         var hm = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
         if (hm) {
           var level = hm[1].length;
@@ -371,26 +426,14 @@
           i++;
           continue;
         }
-
-        // 分隔线
-        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
-          out.push("<hr>");
-          i++;
-          continue;
-        }
-
-        // 表格
+        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
         if (line.indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
           var headers = splitTableRow(line);
           i += 2;
           var rows = [];
-          while (i < lines.length && lines[i].trim() && lines[i].indexOf("|") !== -1) {
-            rows.push(splitTableRow(lines[i]));
-            i++;
-          }
+          while (i < lines.length && lines[i].trim() && lines[i].indexOf("|") !== -1) { rows.push(splitTableRow(lines[i])); i++; }
           var tableHtml = '<div class="about-plan-table-wrap"><table><thead><tr>' +
-            headers.map(function (h) { return "<th>" + renderInline(h) + "</th>"; }).join("") +
-            "</tr></thead><tbody>";
+            headers.map(function (h) { return "<th>" + renderInline(h) + "</th>"; }).join("") + "</tr></thead><tbody>";
           rows.forEach(function (row) {
             tableHtml += "<tr>" + headers.map(function (_, idx) { return "<td>" + renderInline(row[idx] || "") + "</td>"; }).join("") + "</tr>";
           });
@@ -398,19 +441,12 @@
           out.push(tableHtml);
           continue;
         }
-
-        // 引用
         if (/^\s*>\s?/.test(line)) {
           var qLines = [];
-          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-            qLines.push(lines[i].replace(/^\s*>\s?/, ""));
-            i++;
-          }
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) { qLines.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
           out.push("<blockquote>" + renderMarkdown(qLines.join("\n")) + "</blockquote>");
           continue;
         }
-
-        // 无序列表 / 待办列表
         if (/^\s*[-*+]\s+/.test(line)) {
           var items = [];
           var hasTask = false;
@@ -429,19 +465,12 @@
           out.push("<ul" + (hasTask ? ' class="plan-task-list"' : "") + ">" + items.join("") + "</ul>");
           continue;
         }
-
-        // 有序列表
         if (/^\s*\d+[.)]\s+/.test(line)) {
           var oitems = [];
-          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
-            oitems.push("<li>" + renderInline(lines[i].replace(/^\s*\d+[.)]\s+/, "")) + "</li>");
-            i++;
-          }
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { oitems.push("<li>" + renderInline(lines[i].replace(/^\s*\d+[.)]\s+/, "")) + "</li>"); i++; }
           out.push("<ol>" + oitems.join("") + "</ol>");
           continue;
         }
-
-        // 段落
         var para = [];
         while (i < lines.length && lines[i].trim()) {
           if (para.length && isBlockStart(lines, i)) break;
@@ -451,33 +480,6 @@
         out.push("<p>" + para.join("<br>") + "</p>");
       }
       return out.join("");
-    }
-
-    function renderPreview() {
-      if (!previewEl) return;
-      var html = renderMarkdown(input.value);
-      if (html) previewEl.innerHTML = html;
-      else previewEl.innerHTML = '<p class="about-plan-preview-empty">还没有内容，点「编辑」开始写。</p>';
-    }
-    function setMode(mode) {
-      currentMode = mode === "preview" ? "preview" : "edit";
-      modeBtns.forEach(function (btn) {
-        var on = btn.getAttribute("data-plan-mode") === currentMode;
-        btn.classList.toggle("is-active", on);
-        btn.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      if (editorWrap) editorWrap.hidden = currentMode !== "edit";
-      if (previewEl) {
-        previewEl.hidden = currentMode !== "preview";
-        if (currentMode === "preview") renderPreview();
-      }
-    }
-    function buildMarkdown() {
-      var title = (titleInput ? titleInput.value : "").trim();
-      var body = input.value.replace(/\s+$/, "");
-      if (!title) return body + (body ? "\n" : "");
-      if (/^#\s+/.test(body)) return body + "\n";
-      return "# " + title + (body ? "\n\n" + body : "") + "\n";
     }
     function copyTextFallback(text, callback) {
       function fallback() {
@@ -501,89 +503,245 @@
         fallback();
       }
     }
-    function scheduleSave() {
-      if (statusEl) statusEl.textContent = "保存中…";
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(function () {
-        persist("已保存");
-        if (currentMode === "preview") renderPreview();
-      }, 450);
-    }
 
-    var saved = readPlan();
-    if (saved) {
-      if (titleInput) titleInput.value = saved.title || "";
-      input.value = saved.text || "";
-      updateMeta(saved.text || "", saved.updatedAt);
-      if (statusEl) statusEl.textContent = "已从本地读取";
-      setMode((saved.text || "").trim() ? "preview" : "edit");
-    } else {
-      updateMeta("", "");
-      if (statusEl) statusEl.textContent = "自动保存";
-      setMode("edit");
-    }
+    function createCard(plan) {
+      var card = mk("section", "glass-panel about-plan-card");
+      card.setAttribute("data-plan-id", plan.id);
+      var head = mk("div", "about-plan-head");
+      var titleWrap = mk("div", "about-plan-title-wrap");
+      var nameInput = mk("input", "about-plan-name");
+      nameInput.type = "text";
+      nameInput.maxLength = 60;
+      nameInput.placeholder = "给这份规划起个名字";
+      nameInput.setAttribute("aria-label", "规划名称");
+      nameInput.setAttribute("data-plan-name", "");
+      nameInput.autocomplete = "off";
+      nameInput.value = plan.name || "";
+      titleWrap.appendChild(nameInput);
+      titleWrap.appendChild(mk("p", "about-plan-sub", "支持 Markdown，自动保存在当前浏览器，不同设备不同步"));
+      var statusEl = mk("span", "about-plan-status", plan.updatedAt ? "已从本地读取" : "自动保存");
+      statusEl.setAttribute("data-plan-status", "");
+      statusEl.setAttribute("role", "status");
+      statusEl.setAttribute("aria-live", "polite");
+      head.appendChild(titleWrap);
+      head.appendChild(statusEl);
 
-    if (titleInput) {
-      titleInput.addEventListener("input", scheduleSave);
-      titleInput.addEventListener("blur", function () { clearTimeout(saveTimer); persist("已保存"); });
-    }
-    input.addEventListener("input", scheduleSave);
-    input.addEventListener("blur", function () { clearTimeout(saveTimer); persist("已保存"); });
-    modeBtns.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (btn.getAttribute("data-plan-mode") === "preview") {
-          clearTimeout(saveTimer);
-          persist("已保存");
-        }
-        setMode(btn.getAttribute("data-plan-mode"));
-      });
-    });
+      var toolbar = mk("div", "about-plan-toolbar");
+      var modes = mk("div", "about-plan-modes");
+      modes.setAttribute("role", "tablist");
+      modes.setAttribute("aria-label", "规划视图");
+      var editBtn = mk("button", "about-plan-mode is-active", "编辑");
+      editBtn.type = "button";
+      editBtn.setAttribute("data-plan-mode", "edit");
+      editBtn.setAttribute("role", "tab");
+      editBtn.setAttribute("aria-selected", "true");
+      var previewBtn = mk("button", "about-plan-mode", "预览");
+      previewBtn.type = "button";
+      previewBtn.setAttribute("data-plan-mode", "preview");
+      previewBtn.setAttribute("role", "tab");
+      previewBtn.setAttribute("aria-selected", "false");
+      modes.appendChild(editBtn);
+      modes.appendChild(previewBtn);
+      var actions = mk("div", "about-plan-actions");
+      var copyBtn = mk("button", "about-plan-btn", "复制 Markdown");
+      copyBtn.type = "button";
+      copyBtn.setAttribute("data-plan-copy", "");
+      var downloadBtn = mk("button", "about-plan-btn", "下载 .md");
+      downloadBtn.type = "button";
+      downloadBtn.setAttribute("data-plan-download", "");
+      var deleteBtn = mk("button", "about-plan-btn ghost", "删除");
+      deleteBtn.type = "button";
+      deleteBtn.setAttribute("data-plan-delete", "");
+      actions.appendChild(copyBtn);
+      actions.appendChild(downloadBtn);
+      actions.appendChild(deleteBtn);
+      toolbar.appendChild(modes);
+      toolbar.appendChild(actions);
 
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
+      var editorWrap = mk("div", "about-plan-editor");
+      editorWrap.setAttribute("data-plan-editor", "");
+      var textarea = mk("textarea", "about-plan-input");
+      textarea.rows = 10;
+      textarea.placeholder = "- [ ] 今天的计划\n- [ ] 本周要完成的目标\n……用 Markdown 直接写正文，标题写在上面";
+      textarea.setAttribute("aria-label", "规划内容（Markdown）");
+      textarea.setAttribute("data-plan-input", "");
+      textarea.value = plan.content || "";
+      editorWrap.appendChild(textarea);
+      var previewEl = mk("div", "about-plan-preview");
+      previewEl.setAttribute("data-plan-preview", "");
+      previewEl.hidden = true;
+      var foot = mk("div", "about-plan-foot");
+      var metaEl = mk("span", "about-plan-meta");
+      metaEl.setAttribute("data-plan-meta", "");
+      foot.appendChild(metaEl);
+      foot.appendChild(mk("span", "about-plan-hint", "支持标题、列表、待办、加粗、代码块、链接和表格"));
+
+      card.appendChild(head);
+      card.appendChild(toolbar);
+      card.appendChild(editorWrap);
+      card.appendChild(previewEl);
+      card.appendChild(foot);
+
+      var currentMode = "edit";
+      var saveTimer = null;
+
+      function updateMeta(updatedAt) {
+        metaEl.textContent = (textarea.value ? textarea.value.length : 0) + " 字 · 上次保存：" + (updatedAt ? formatTime(updatedAt) : "—");
+      }
+      function persist(label) {
+        plan.name = nameInput.value;
+        plan.content = textarea.value;
+        var hasContent = !!(plan.name.trim() || plan.content.trim());
+        var now = new Date().toISOString();
+        plan.updatedAt = hasContent ? now : "";
+        savePlans();
+        updateMeta(plan.updatedAt);
+        statusEl.textContent = hasContent ? (label || "已保存") : "空白，未保存";
+      }
+      function flush() {
         clearTimeout(saveTimer);
         persist("已保存");
-        var md = buildMarkdown();
-        if (!md.trim()) { if (statusEl) statusEl.textContent = "还没有内容可复制"; return; }
+      }
+      function scheduleSave() {
+        plan.name = nameInput.value;
+        plan.content = textarea.value;
+        statusEl.textContent = "保存中…";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          persist("已保存");
+          if (currentMode === "preview") renderPreview();
+        }, 450);
+      }
+      function renderPreview() {
+        var html = renderMarkdown(textarea.value);
+        if (html) previewEl.innerHTML = html;
+        else previewEl.innerHTML = '<p class="about-plan-preview-empty">还没有内容，点「编辑」开始写。</p>';
+      }
+      function setMode(mode) {
+        currentMode = mode === "preview" ? "preview" : "edit";
+        [editBtn, previewBtn].forEach(function (btn) {
+          var on = btn.getAttribute("data-plan-mode") === currentMode;
+          btn.classList.toggle("is-active", on);
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        editorWrap.hidden = currentMode !== "edit";
+        previewEl.hidden = currentMode !== "preview";
+        if (currentMode === "preview") renderPreview();
+      }
+
+      updateMeta(plan.updatedAt);
+      nameInput.addEventListener("input", scheduleSave);
+      nameInput.addEventListener("blur", flush);
+      textarea.addEventListener("input", scheduleSave);
+      textarea.addEventListener("blur", flush);
+      editBtn.addEventListener("click", function () { setMode("edit"); });
+      previewBtn.addEventListener("click", function () { flush(); setMode("preview"); });
+
+      copyBtn.addEventListener("click", function () {
+        flush();
+        var md = buildPlanMarkdown(plan);
+        if (!md.trim()) { statusEl.textContent = "还没有内容可复制"; return; }
         copyTextFallback(md, function (ok) {
-          if (statusEl) statusEl.textContent = ok ? "已复制 Markdown" : "复制失败，请手动复制";
+          statusEl.textContent = ok ? "已复制 Markdown" : "复制失败，请手动复制";
           var old = copyBtn.textContent;
           copyBtn.textContent = ok ? "已复制 ✓" : "复制失败";
           setTimeout(function () { copyBtn.textContent = old; }, 1500);
         });
       });
-    }
-    if (downloadBtn) {
       downloadBtn.addEventListener("click", function () {
+        flush();
+        var md = buildPlanMarkdown(plan);
+        if (!md.trim()) { statusEl.textContent = "还没有内容可下载"; return; }
+        triggerDownload(sanitizeFilename(plan.name || "未命名规划") + ".md", md);
+        statusEl.textContent = "已下载 .md";
+      });
+      deleteBtn.addEventListener("click", function () {
         clearTimeout(saveTimer);
-        persist("已保存");
-        var md = buildMarkdown();
-        if (!md.trim()) { if (statusEl) statusEl.textContent = "还没有内容可下载"; return; }
-        var rawName = (titleInput ? titleInput.value.trim() : "") || "我的规划";
-        var safeName = rawName.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").slice(0, 50) || "我的规划";
-        var blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = safeName + ".md";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        if (statusEl) statusEl.textContent = "已下载 .md";
+        var label = (plan.name || "").trim() || "未命名规划";
+        if (!window.confirm("删除规划「" + label + "」？")) return;
+        plans = plans.filter(function (p) { return p.id !== plan.id; });
+        if (!plans.length) plans.push(blankPlan());
+        savePlans();
+        renderPlans();
+        setGlobalStatus("已删除规划「" + label + "」");
+      });
+
+      setMode((plan.content || "").trim() ? "preview" : "edit");
+      return card;
+    }
+
+    function renderPlans() {
+      listEl.innerHTML = "";
+      plans.forEach(function (plan) { listEl.appendChild(createCard(plan)); });
+    }
+
+    plans = loadPlans();
+    if (!plans.length) plans.push(blankPlan());
+    renderPlans();
+
+    if (addBtn) {
+      addBtn.addEventListener("click", function () {
+        plans.push(blankPlan());
+        renderPlans();
+        var cards = listEl.querySelectorAll(".about-plan-card");
+        var last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "center" });
+          var nameField = last.querySelector("[data-plan-name]");
+          if (nameField) nameField.focus();
+        }
+        setGlobalStatus("已新建规划，写完后会自动保存");
       });
     }
-    if (clearBtn) {
-      clearBtn.addEventListener("click", function () {
-        if (!input.value.trim() && !(titleInput && titleInput.value.trim())) return;
-        if (!window.confirm("清空这份规划的名称和内容？")) return;
-        if (titleInput) titleInput.value = "";
-        input.value = "";
-        clearTimeout(saveTimer);
-        persist("已清空");
-        setMode("edit");
-        input.focus();
+
+    if (downloadAllBtn) {
+      downloadAllBtn.addEventListener("click", function () {
+        var entries = planFileEntries();
+        if (!entries.length) { setGlobalStatus("还没有可下载的规划"); return; }
+        entries.forEach(function (entry, idx) {
+          setTimeout(function () { triggerDownload(entry.filename, entry.markdown); }, idx * 160);
+        });
+        setGlobalStatus("已开始下载 " + entries.length + " 个 .md 文件（如果浏览器询问是否允许下载多个文件，请点允许）");
       });
+    }
+
+    if (saveFolderBtn) {
+      if (typeof window.showDirectoryPicker !== "function") {
+        saveFolderBtn.hidden = true;
+      } else {
+        saveFolderBtn.hidden = false;
+        saveFolderBtn.addEventListener("click", function () {
+          var entries = planFileEntries();
+          if (!entries.length) { setGlobalStatus("还没有可保存的规划"); return; }
+          if (typeof window.showDirectoryPicker !== "function") { setGlobalStatus("当前浏览器不支持直接写文件夹，请用「下载全部 .md」"); return; }
+          var dirHandle;
+          window.showDirectoryPicker({ mode: "readwrite", id: "about-plans", startIn: "documents" }).then(function (handle) {
+            dirHandle = handle;
+            var existing = [];
+            return entries.reduce(function (chain, entry) {
+              return chain.then(function () {
+                return dirHandle.getFileHandle(entry.filename).then(function () { existing.push(entry.filename); }, function () { /* 文件不存在 */ });
+              });
+            }, Promise.resolve()).then(function () {
+              if (existing.length && !window.confirm("目标文件夹里已有同名文件：\n" + existing.join("、") + "\n\n要覆盖吗？")) return false;
+              return entries.reduce(function (chain2, entry) {
+                return chain2.then(function () {
+                  return dirHandle.getFileHandle(entry.filename, { create: true }).then(function (fh) {
+                    return fh.createWritable().then(function (writable) {
+                      return writable.write(entry.markdown).then(function () { return writable.close(); });
+                    });
+                  });
+                });
+              }, Promise.resolve()).then(function () {
+                setGlobalStatus("已把 " + entries.length + " 个 .md 文件保存到所选文件夹");
+              });
+            });
+          }).catch(function (err) {
+            if (err && err.name === "AbortError") return;
+            setGlobalStatus("没有保存：" + (err && err.message ? err.message : "浏览器拒绝了写入"));
+          });
+        });
+      }
     }
   }
 
