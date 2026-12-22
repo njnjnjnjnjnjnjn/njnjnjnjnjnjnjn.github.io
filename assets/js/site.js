@@ -257,6 +257,117 @@
     initTocSpy();
     initMathOverflow();
     initReadingProgress();
+    initAboutPlan();
+  }
+
+  function initAboutPlan() {
+    var section = document.querySelector("[data-about-plan]");
+    if (!section) return;
+    var KEY = "dsh-about-plan";
+    var input = section.querySelector("[data-plan-input]");
+    var statusEl = section.querySelector("[data-plan-status]");
+    var metaEl = section.querySelector("[data-plan-meta]");
+    var copyBtn = section.querySelector("[data-plan-copy]");
+    var clearBtn = section.querySelector("[data-plan-clear]");
+    var saveTimer = null;
+
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+    function formatTime(iso) {
+      if (!iso) return "—";
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return "—";
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    }
+    function readPlan() {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        return parsed && typeof parsed.text === "string" ? parsed : null;
+      } catch (e) { return null; }
+    }
+    function updateMeta(text, updatedAt) {
+      if (metaEl) metaEl.textContent = (text ? text.length : 0) + " 字 · 上次保存：" + (updatedAt ? formatTime(updatedAt) : "—");
+    }
+    function persist(label) {
+      var text = input.value;
+      var now = new Date().toISOString();
+      try {
+        if (text.trim()) localStorage.setItem(KEY, JSON.stringify({ text: text, updatedAt: now }));
+        else localStorage.removeItem(KEY);
+      } catch (e) { /* 浏览器禁用本地存储时跳过 */ }
+      updateMeta(text, text.trim() ? now : "");
+      if (statusEl) statusEl.textContent = text.trim() ? (label || "已保存") : "空白，未保存";
+    }
+    function copyTextFallback(text, callback) {
+      function fallback() {
+        var ok = false;
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) { ok = false; }
+        callback(ok);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { callback(true); }, fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    var saved = readPlan();
+    if (saved) {
+      input.value = saved.text;
+      updateMeta(saved.text, saved.updatedAt);
+      if (statusEl) statusEl.textContent = "已从本地读取";
+    } else {
+      updateMeta("", "");
+      if (statusEl) statusEl.textContent = "自动保存";
+    }
+
+    input.addEventListener("input", function () {
+      if (statusEl) statusEl.textContent = "保存中…";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { persist("已保存"); }, 450);
+    });
+    input.addEventListener("blur", function () {
+      clearTimeout(saveTimer);
+      persist("已保存");
+    });
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        clearTimeout(saveTimer);
+        persist("已保存");
+        if (!input.value.trim()) {
+          if (statusEl) statusEl.textContent = "还没有内容可复制";
+          return;
+        }
+        copyTextFallback(input.value, function (ok) {
+          if (statusEl) statusEl.textContent = ok ? "已复制内容" : "复制失败，请手动复制";
+          var old = copyBtn.textContent;
+          copyBtn.textContent = ok ? "已复制 ✓" : "复制失败";
+          setTimeout(function () { copyBtn.textContent = old; }, 1500);
+        });
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        if (!input.value.trim()) return;
+        if (!window.confirm("清空学习计划？")) return;
+        input.value = "";
+        clearTimeout(saveTimer);
+        persist("已清空");
+        input.focus();
+      });
+    }
   }
 
   if (document.readyState === "loading") {

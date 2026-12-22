@@ -125,6 +125,23 @@
     <div class="post-content md-content">{{ .Content }}</div>
   </div>
   {{- end }}
+  <section class="glass-panel about-plan-card" data-about-plan>
+    <div class="about-plan-head">
+      <div>
+        <h2 class="about-plan-title">学习计划 · 随记</h2>
+        <p class="about-plan-sub">写计划、目标或想法都行，自动保存在当前浏览器，不同设备不同步</p>
+      </div>
+      <span class="about-plan-status" data-plan-status role="status" aria-live="polite">自动保存</span>
+    </div>
+    <textarea class="about-plan-input" data-plan-input rows="10" placeholder="- [ ] 今天的计划&#10;- [ ] 本周要完成的目标&#10;……直接在这里写" aria-label="学习计划和随记"></textarea>
+    <div class="about-plan-foot">
+      <span class="about-plan-meta" data-plan-meta>0 字 · 上次保存：—</span>
+      <div class="about-plan-actions">
+        <button type="button" class="about-plan-btn" data-plan-copy>复制内容</button>
+        <button type="button" class="about-plan-btn ghost" data-plan-clear>清空</button>
+      </div>
+    </div>
+  </section>
 </div>
 {{- end }}
 

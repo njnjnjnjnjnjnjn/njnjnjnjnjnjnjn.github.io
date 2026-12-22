@@ -2977,3 +2977,125 @@ body.list .searchResults li:focus-within {
     text-align: left;
   }
 }
+
+/* ---------- 关于页：本地学习计划 / 随记 ---------- */
+
+.about-plan-card {
+  margin-top: 22px;
+  padding: 20px 22px 16px;
+}
+
+.about-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+
+.about-plan-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.about-plan-sub {
+  margin: 4px 0 0;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.about-plan-status {
+  flex: none;
+  padding-top: 2px;
+  color: var(--accent);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.about-plan-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 240px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  color: var(--primary);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.75;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.about-plan-input::placeholder {
+  color: var(--secondary);
+  opacity: 0.7;
+}
+
+.about-plan-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.about-plan-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.about-plan-meta {
+  color: var(--secondary);
+  font-size: 11.5px;
+}
+
+.about-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.about-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.about-plan-btn:hover {
+  border-color: var(--secondary);
+  color: var(--primary);
+}
+
+.about-plan-btn.ghost {
+  background: transparent;
+}
+
+@media (max-width: 640px) {
+  .about-plan-card {
+    padding: 16px 14px 13px;
+  }
+
+  .about-plan-input {
+    min-height: 220px;
+  }
+}
