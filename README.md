@@ -60,11 +60,11 @@ cover:
 
 ## 发布到 GitHub Pages（第一次）
 
-1. 登录 GitHub，新建公开仓库，名字是 `<你的用户名>.github.io`
-2. 把 `hugo.toml` 里的 `YOUR_GITHUB_USERNAME` 全部换成你的 GitHub 用户名
+1. 登录 GitHub，新建公开仓库，名字是 `njnjnjnjnjnjnjn.github.io`
+2. `hugo.toml` 里的站点地址和用户名已经填好（`njnjnjnjnjnjnjn`）
 3. 把 `blog` 文件夹推到仓库的 `main` 分支（`.hugo-bin`、`public`、`.cache` 已被忽略）
 4. 打开仓库 Settings → Pages → Build and deployment → Source，选 **GitHub Actions**
-5. 推上去后等 Actions 跑完，访问 `https://<你的用户名>.github.io`
+5. 推上去后等 Actions 跑完，访问 `https://njnjnjnjnjnjnjn.github.io`
 
 之后写文章就是：写完保存 → `git add .` → `git commit -m "新文章"` → `git push`，一两分钟后自动更新。
 

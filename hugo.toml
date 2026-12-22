@@ -1,9 +1,9 @@
 # ── 基础设置 ───────────────────────────────────────────
-# 部署到 GitHub Pages 后，把 YOUR_GITHUB_USERNAME 换成你的 GitHub 用户名
-baseURL = "https://YOUR_GITHUB_USERNAME.github.io/"
+# GitHub Pages 地址（用户名：njnjnjnjnjnjnjn）
+baseURL = "https://njnjnjnjnjnjnjn.github.io/"
 defaultContentLanguage = "zh"
 locale = "zh-CN"
-title = "我的博客"
+title = "njnjnjnjnjnjnjn"
 theme = "PaperMod"
 
 enableRobotsTXT = true
@@ -36,7 +36,7 @@ hasCJKLanguage = true
   comments = false
 
   [params.homeInfoParams]
-    Title = "我的博客"
+    Title = "njnjnjnjnjnjnjn"
     Content = "写点想写的。"
 
   [params.search]
@@ -45,7 +45,7 @@ hasCJKLanguage = true
 
   [[params.socialIcons]]
     name = "github"
-    url = "https://github.com/YOUR_GITHUB_USERNAME"
+    url = "https://github.com/njnjnjnjnjnjnjn"
 
 # ── 顶部导航 ───────────────────────────────────────────
 [[menus.main]]
