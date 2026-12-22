@@ -152,9 +152,37 @@
     update();
   }
 
+  /* ---------- 很长的行内公式：窄屏下允许公式自己横向滚动 ---------- */
+  function initMathOverflow() {
+    var content = document.querySelector(".post-content");
+    if (!content) return;
+    var formulas = Array.prototype.slice
+      .call(content.querySelectorAll(".katex"))
+      .filter(function (k) { return !k.closest("table"); });
+    if (!formulas.length) return;
+
+    var timer = null;
+    function refresh() {
+      timer = null;
+      var max = content.clientWidth;
+      formulas.forEach(function (k) {
+        var had = k.classList.contains("is-wide");
+        var wide = had ? (k.scrollWidth > max + 0.5) : (k.getBoundingClientRect().width > max + 0.5);
+        if (wide !== had) k.classList.toggle("is-wide", wide);
+      });
+    }
+    function onResize() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(refresh, 150);
+    }
+    window.addEventListener("resize", onResize);
+    refresh();
+  }
+
   function init() {
     initCalendar();
     initTocSpy();
+    initMathOverflow();
   }
 
   if (document.readyState === "loading") {

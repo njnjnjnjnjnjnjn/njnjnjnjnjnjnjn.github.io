@@ -1,0 +1,73 @@
+{{- if lt hugo.Version "0.158.0" }}
+{{- errorf "=> hugo v0.158.0 or greater is required to build hugo-PaperMod " }}
+{{- end -}}
+
+{{- /* 不同页面配不同壁纸（文件名对应 wallhaven 图片编号） */ -}}
+{{- $bg := "6ljzw6" -}}
+{{- $pos := "center 42%" -}}
+{{- $posM := "42% 42%" -}}
+{{- if .IsHome -}}
+  {{- $bg = "6ljzw6" -}}
+  {{- $pos = "center 42%" -}}
+  {{- $posM = "42% 42%" -}}
+{{- else if eq .Kind "404" -}}
+  {{- $bg = "e839ql" -}}
+  {{- $pos = "center 45%" -}}
+  {{- $posM = "40% 45%" -}}
+{{- else if eq .Layout "search" -}}
+  {{- $bg = "gwvxmq" -}}
+  {{- $pos = "center 45%" -}}
+  {{- $posM = "65% 45%" -}}
+{{- else if eq .Section "posts" -}}
+  {{- if .IsPage -}}
+    {{- $bg = "e839ql" -}}
+    {{- $pos = "center 45%" -}}
+    {{- $posM = "40% 45%" -}}
+  {{- else -}}
+    {{- $bg = "5yw587" -}}
+    {{- $pos = "center 42%" -}}
+    {{- $posM = "70% 45%" -}}
+  {{- end -}}
+{{- else if eq .Type "categories" -}}
+  {{- $bg = "yq2y1x" -}}
+  {{- $pos = "center 42%" -}}
+  {{- $posM = "50% 45%" -}}
+{{- else if eq .Type "tags" -}}
+  {{- $bg = "gwvxmq" -}}
+  {{- $pos = "center 45%" -}}
+  {{- $posM = "65% 45%" -}}
+{{- else if and .IsPage .File (eq .File.ContentBaseName "about") -}}
+  {{- $bg = "1qwjvw" -}}
+  {{- $pos = "center 45%" -}}
+  {{- $posM = "40% 45%" -}}
+{{- end -}}
+{{- $bgDesktop := printf "images/bg-%s.webp" $bg | relURL -}}
+{{- $bgMobile := printf "images/bg-%s-1280.webp" $bg | relURL -}}
+
+<!DOCTYPE html>
+{{- $theme := site.Params.defaultTheme | default "auto" }}
+{{- if eq $theme "dark" }}
+<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="dark">
+{{- else if eq $theme "light" }}
+<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="light">
+{{- else }}
+<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="auto">
+{{- end }}
+
+<head>
+    {{- partial "head.html" . }}
+</head>
+
+{{- if (or (ne .Kind `page` ) (eq .Layout `archives`) (eq .Layout `search`)) }}
+<body class="list" id="top" style="--bg-desktop: url('{{ $bgDesktop }}'); --bg-mobile: url('{{ $bgMobile }}'); --bg-pos: {{ $pos }}; --bg-pos-mobile: {{ $posM }};">
+{{- else }}
+<body id="top" style="--bg-desktop: url('{{ $bgDesktop }}'); --bg-mobile: url('{{ $bgMobile }}'); --bg-pos: {{ $pos }}; --bg-pos-mobile: {{ $posM }};">
+{{- end }}
+    {{ partialCached "header.html" . .Page -}}
+    <main class="main">
+        {{- block "main" . }}{{ end }}
+    </main>
+    {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
+</body>
+
+</html>
