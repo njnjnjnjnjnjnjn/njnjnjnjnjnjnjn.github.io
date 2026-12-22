@@ -1,0 +1,7 @@
+{{- /* 自定义样式 */ -}}
+{{- with (resources.Get "css/custom.css" | minify | fingerprint) }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+{{- end }}
+
+{{- /* KaTeX 样式和字体：公式由 layouts/_markup/render-passthrough.html 在构建时渲染 */ -}}
+<link rel="stylesheet" href="{{ "vendor/katex/katex.min.css" | relURL }}">

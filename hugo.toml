@@ -9,6 +9,22 @@ theme = "PaperMod"
 enableRobotsTXT = true
 hasCJKLanguage = true
 
+# ── Markdown 渲染 ──────────────────────────────────────
+[markup]
+  [markup.goldmark]
+    # 笔记里的插图是 <img> 标签，允许原始 HTML 通过
+    [markup.goldmark.renderer]
+      unsafe = true
+    # 把 $...$ 和 $$...$$ 原样交给 KaTeX 渲染
+    [markup.goldmark.extensions.passthrough]
+      enable = true
+      [markup.goldmark.extensions.passthrough.delimiters]
+        block = [['$$', '$$'], ['\[', '\]']]
+        inline = [['$', '$'], ['\(', '\)']]
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 4
+
 # JSON 输出是给站内搜索用的，别删
 [outputs]
   home = ["HTML", "RSS", "JSON"]
@@ -33,6 +49,7 @@ hasCJKLanguage = true
   ShowCodeCopyButtons = true
   ShowToc = true                 # 文章有二级标题时自动出目录
   TocOpen = false
+  UseHugoToc = true
   comments = false
 
   [params.homeInfoParams]

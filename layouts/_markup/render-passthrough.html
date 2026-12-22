@@ -1,0 +1,17 @@
+{{- /* Render $...$ / $$...$$ math on the server with Hugo's built-in KaTeX */ -}}
+{{- $display := eq .Type "block" -}}
+{{- $inner := .Inner -}}
+{{- if $display -}}
+  {{- $clean := slice -}}
+  {{- range split $inner "\n" -}}
+    {{- $clean = $clean | append (replaceRE "^\\s*(>\\s*)+" "" .) -}}
+  {{- end -}}
+  {{- $inner = delimit $clean "\n" -}}
+{{- end -}}
+{{- $opts := dict "displayMode" $display "output" "htmlAndMathml" "throwOnError" true "strict" "ignore" -}}
+{{- $result := try (transform.ToMath $inner $opts) -}}
+{{- with $result.Err -}}
+  {{- errorf "math render error in %q: %s | math=%q" $.Page.File.Path . $inner -}}
+{{- else -}}
+  {{- $result.Value -}}
+{{- end -}}

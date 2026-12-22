@@ -8,7 +8,7 @@
 
 | 位置 | 干什么的 |
 | --- | --- |
-| `content/posts/` | 文章，一篇一个 `.md` 文件 |
+| `content/posts/` | 文章，一篇一个 `.md` 文件；带图片的文章用文件夹装，例如 `shu-he-er-cha-shu/` |
 | `content/about.md` | 「关于」页面 |
 | `static/images/` | 图片放这里 |
 | `hugo.toml` | 站名、首页文案、菜单、GitHub 用户名 |
@@ -57,6 +57,14 @@ cover:
 ```
 
 封面图在文章开头的 `cover.image` 里填 `/images/图片文件名.jpg`。JPG/PNG 会自动压缩，SVG 不压缩。
+
+如果笔记里的图片是 `<img src="./assets/xxx.svg">` 这种写法，就像 `content/posts/shu-he-er-cha-shu/` 那样：新建一个文件夹，里面放 `index.md`，再把它引用的图片放进同目录的 `assets/`，原样拷过来就能显示。
+
+## 数学公式
+
+行内公式用 `$...$`，独立公式用 `$$...$$`，构建时由 Hugo 内置的 KaTeX 渲染成静态页面，不用联网加载脚本。样式和字体在 `static/vendor/katex/`。
+
+中文放在公式里时建议用 `\text{}`，例如 `$\boxed{\text{树}}$`。
 
 ## 发布到 GitHub Pages（第一次）
 
