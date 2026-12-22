@@ -61,18 +61,6 @@
         {{- with .Params.space_complexity }}<span class="meta-dot" aria-hidden="true">·</span><span>空间 {{ . }}</span>{{ end }}
       </div>
       <div class="solution-toolbar">
-        {{- $langs := .Params.languages | default (slice) -}}
-        {{- if gt (len $langs) 1 }}
-        <div class="code-switch" data-code-switch role="group" aria-label="按语言筛选代码">
-          <span class="code-switch-label">代码</span>
-          <button type="button" class="code-switch-btn is-active" data-code-lang="all">全部</button>
-          {{- range $langs }}
-          {{- $langSlug := lower . -}}
-          {{- if eq $langSlug "c++" -}}{{- $langSlug = "cpp" -}}{{- end -}}
-          <button type="button" class="code-switch-btn" data-code-lang="{{ $langSlug }}">{{ . }}</button>
-          {{- end }}
-        </div>
-        {{- end }}
         <div class="solution-status-control" data-solution-status-picker data-solution-key="{{ .RelPermalink }}" role="group" aria-label="学习状态">
           <span class="solution-toolbar-label">学习状态</span>
           <button type="button" data-status="待复习">待复习</button>
@@ -89,7 +77,7 @@
     </details>
     {{- end }}
 
-    <div class="post-content md-content">{{ .Content }}</div>
+    <div class="post-content md-content" data-code-languages="{{ delimit (.Params.languages | default (slice)) "," }}">{{ .Content }}</div>
 
     <footer class="post-footer solution-footer">
       {{- with $topics }}

@@ -235,32 +235,123 @@
   }
 
   function initCodeSwitch() {
-    var wrap = document.querySelector("[data-code-switch]");
-    if (!wrap) return;
-    var blocks = Array.prototype.slice.call(document.querySelectorAll(".post-content .highlight")).filter(function (block) {
-      return !!block.querySelector("code[data-lang]");
-    });
-    var buttons = wrap.querySelectorAll("button[data-code-lang]");
+    var content = document.querySelector(".post-content");
+    if (!content) return;
 
-    function apply(lang) {
-      blocks.forEach(function (block) {
-        var code = block.querySelector("code[data-lang]");
-        var blockLang = (code.getAttribute("data-lang") || "").toLowerCase();
-        var isPlain = blockLang === "text" || blockLang === "plaintext" || blockLang === "txt";
-        block.hidden = !isPlain && lang !== "all" && blockLang !== lang;
-      });
-      Array.prototype.forEach.call(buttons, function (btn) {
-        btn.classList.toggle("is-active", btn.getAttribute("data-code-lang") === lang);
-      });
+    var LABELS = {
+      cpp: "C++", c: "C", python: "Python", java: "Java", go: "Go",
+      rust: "Rust", javascript: "JavaScript", typescript: "TypeScript",
+      csharp: "C#", kotlin: "Kotlin", swift: "Swift", php: "PHP",
+      ruby: "Ruby", scala: "Scala", sql: "SQL"
+    };
+    var PLAIN = { text: 1, plaintext: 1, txt: 1, markdown: 1, md: 1, plain: 1, console: 1, output: 1 };
+    var STORAGE_KEY = "dsh-code-lang";
+
+    function normalizeLang(name) {
+      name = (name || "").toLowerCase();
+      if (name === "c++" || name === "cxx" || name === "cc") return "cpp";
+      if (name === "python3" || name === "py") return "python";
+      if (name === "golang") return "go";
+      if (name === "js") return "javascript";
+      if (name === "ts") return "typescript";
+      if (name === "c#") return "csharp";
+      return name;
     }
 
-    wrap.addEventListener("click", function (ev) {
-      var btn = ev.target.closest ? ev.target.closest("button[data-code-lang]") : null;
-      if (!btn) return;
-      apply(btn.getAttribute("data-code-lang"));
+    var allowed = {};
+    (content.getAttribute("data-code-languages") || "").split(",").forEach(function (name) {
+      var lang = normalizeLang(name.trim());
+      if (lang) allowed[lang] = true;
     });
+    var hasAllowed = Object.keys(allowed).length > 0;
 
-    apply("all");
+    function getBlockLang(block) {
+      if (!block || !block.classList || !block.classList.contains("highlight")) return "";
+      var code = block.querySelector("code[data-lang]");
+      if (!code) return "";
+      var lang = normalizeLang(code.getAttribute("data-lang") || "");
+      if (!lang || PLAIN[lang]) return "";
+      if (hasAllowed && !allowed[lang]) return "";
+      return lang;
+    }
+
+    // 把相邻的不同语言代码块合并成一个带标签页的代码框
+    var groups = [];
+    var kids = Array.prototype.slice.call(content.children);
+    var i = 0;
+    while (i < kids.length) {
+      var firstLang = getBlockLang(kids[i]);
+      if (!firstLang) { i++; continue; }
+      var run = [kids[i]];
+      var seen = {};
+      seen[firstLang] = true;
+      var j = i + 1;
+      while (j < kids.length) {
+        var nextLang = getBlockLang(kids[j]);
+        if (!nextLang || seen[nextLang]) break;
+        seen[nextLang] = true;
+        run.push(kids[j]);
+        j++;
+      }
+
+      if (run.length > 1) {
+        var group = document.createElement("div");
+        group.className = "code-tab-group";
+        var nav = document.createElement("div");
+        nav.className = "code-tabs-nav";
+        nav.setAttribute("role", "tablist");
+        nav.setAttribute("aria-label", "代码语言");
+        var panels = document.createElement("div");
+        panels.className = "code-tab-panels";
+        run[0].parentNode.insertBefore(group, run[0]);
+        group.appendChild(nav);
+        group.appendChild(panels);
+
+        run.forEach(function (block) {
+          var lang = getBlockLang(block);
+          panels.appendChild(block);
+          block.setAttribute("role", "tabpanel");
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "code-tab";
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("data-code-lang", lang);
+          btn.textContent = LABELS[lang] || lang.toUpperCase();
+          btn.addEventListener("click", function () {
+            applyPreference(lang, true);
+          });
+          nav.appendChild(btn);
+        });
+        groups.push({ nav: nav, panels: panels });
+      }
+      i = j;
+    }
+
+    if (!groups.length) return;
+
+    function applyPreference(lang, persist) {
+      groups.forEach(function (entry) {
+        var tabs = Array.prototype.slice.call(entry.nav.querySelectorAll(".code-tab"));
+        var target = tabs.filter(function (tab) { return tab.getAttribute("data-code-lang") === lang; })[0] || tabs[0];
+        var activeLang = target.getAttribute("data-code-lang");
+        tabs.forEach(function (tab) {
+          var on = tab === target;
+          tab.classList.toggle("is-active", on);
+          tab.setAttribute("aria-selected", on ? "true" : "false");
+          tab.tabIndex = on ? 0 : -1;
+        });
+        Array.prototype.forEach.call(entry.panels.children, function (block) {
+          block.hidden = getBlockLang(block) !== activeLang;
+        });
+      });
+      if (persist) {
+        try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    var saved = "";
+    try { saved = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) { saved = ""; }
+    applyPreference(saved, false);
   }
 
   function init() {

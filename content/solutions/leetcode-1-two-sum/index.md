@@ -73,11 +73,6 @@ vector<int> twoSum1(vector<int>& nums, int target) {
 }
 ```
 
-**复杂度分析**
-
-- 时间复杂度：$O(N^2)$，其中 $N$ 是数组中的元素数量。最坏情况下数组中任意两个数都要被匹配一次。
-- 空间复杂度：$O(1)$。
-
 ```python
 from typing import List
 
@@ -94,6 +89,13 @@ def twoSum(nums: List[int], target: int) -> List[int]:
 nums = [2, 7, 11, 15]
 print(twoSum(nums, 9))  # [0, 1], 正确
 ```
+
+**复杂度分析**
+
+- 时间复杂度：$O(N^2)$，其中 $N$ 是数组中的元素数量。最坏情况下数组中任意两个数都要被匹配一次。
+- 空间复杂度：$O(1)$。
+
+
 
 ### 方法 2：哈希表
 
@@ -123,11 +125,6 @@ vector<int> twoSum2(vector<int>& nums, int target) {
 }
 ```
 
-**复杂度分析**
-
-- 时间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。对于每一个元素 `x`，我们可以 $O(1)$ 地寻找 `target - x`。
-- 空间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。主要为哈希表的开销。
-
 ```python
 from typing import List
 
@@ -142,3 +139,11 @@ def twoSum2(nums: List[int], target: int) -> List[int]:
 
     return []
 ```
+
+**复杂度分析**
+
+- 时间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。对于每一个元素 `x`，我们可以 $O(1)$ 地寻找 `target - x`。
+- 空间复杂度：$O(N)$，其中 $N$ 是数组中的元素数量。主要为哈希表的开销。
+
+
+
