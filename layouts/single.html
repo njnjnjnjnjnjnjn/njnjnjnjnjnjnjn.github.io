@@ -1,0 +1,128 @@
+{{- define "main" }}
+
+{{- $isPost := and (eq .Section "posts") (ne .Layout "search") }}
+{{- $toc := .TableOfContents }}
+{{- $hasToc := in $toc "<li>" }}
+{{- $showToc := and $isPost (.Param "ShowToc") $hasToc }}
+
+{{- if $isPost }}
+<div class="post-layout">
+  <aside class="post-sidebar sidebar-left" aria-label="文章目录">
+    <div class="sidebar-inner">
+      <div class="sidebar-label">目录</div>
+      {{- if $showToc }}
+      <div class="sidebar-toc">{{ $toc }}</div>
+      {{- else }}
+      <p class="sidebar-empty">本文没有小节</p>
+      {{- end }}
+    </div>
+  </aside>
+{{- end }}
+
+<article class="post-single">
+  <header class="post-header">
+    {{ partial "breadcrumbs.html" . }}
+    <h1 class="post-title entry-hint-parent">
+      {{ .Title }}
+      {{- if .Draft }}
+      <span class="entry-hint" title="Draft">
+        <svg xmlns="http://www.w3.org/2000/svg" height="35" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M160-410v-60h300v60H160Zm0-165v-60h470v60H160Zm0-165v-60h470v60H160Zm360 580v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q9 9 13 20t4 22q0 11-4.5 22.5T862.09-380L643-160H520Zm300-263-37-37 37 37ZM580-220h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z" />
+        </svg>
+      </span>
+      {{- end }}
+    </h1>
+    {{- if .Description }}
+    <div class="post-description">
+      {{ .Description }}
+    </div>
+    {{- end }}
+    {{- if not (.Param "hideMeta") }}
+    <div class="post-meta">
+      {{- partial "post_meta.html" . -}}
+      {{- partial "translation_list.html" . -}}
+      {{- partial "edit_post.html" . -}}
+      {{- partial "post_canonical.html" . -}}
+    </div>
+    {{- end }}
+  </header>
+  {{- $isHidden := (.Param "cover.hiddenInSingle") | default (.Param "cover.hidden") | default false }}
+  {{- partial "cover.html" (dict "cxt" . "IsSingle" true "isHidden" $isHidden) }}
+
+  {{- if $isPost }}
+    {{- if $showToc }}
+    <details class="toc mobile-toc"{{ if (.Param "TocOpen") }} open{{ end }}>
+      <summary accesskey="c" title="(Alt + C)"><span class="title">目录</span></summary>
+      <div class="inner">{{ $toc | replaceRE ` id="TableOfContents"` "" | safeHTML }}</div>
+    </details>
+    {{- end }}
+  {{- else }}
+    {{- if (.Param "ShowToc") }}
+    {{- partial "toc.html" . }}
+    {{- end }}
+  {{- end }}
+
+  {{- if .Content }}
+  <div class="post-content md-content">
+    {{- if not (.Param "disableAnchoredHeadings") }}
+    {{- partial "anchored_headings.html" .Content -}}
+    {{- else }}{{ .Content }}{{ end }}
+  </div>
+  {{- end }}
+
+  {{- partial "extend_post_content.html" . }}
+
+  <footer class="post-footer">
+    {{- $tags := .Language.Params.Taxonomies.tag | default "tags" }}
+    <ul class="post-tags">
+      {{- range ($.GetTerms $tags) }}
+      <li><a href="{{ .Permalink }}">{{ .LinkTitle }}</a></li>
+      {{- end }}
+    </ul>
+    {{- if (.Param "ShowPostNavLinks") }}
+    {{- partial "post_nav_links.html" . }}
+    {{- end }}
+    {{- if (and site.Params.ShowShareButtons (ne .Params.disableShare true)) }}
+    {{- partial "share_icons.html" . -}}
+    {{- end }}
+  </footer>
+
+  {{- if (.Param "comments") }}
+  {{- partial "comments.html" . }}
+  {{- end }}
+</article>
+
+{{- if $isPost }}
+  <aside class="post-sidebar sidebar-right" aria-label="最近文章和标签">
+    <div class="sidebar-inner">
+      <section class="sidebar-section">
+        <div class="sidebar-label">最近文章</div>
+        <ul class="recent-posts">
+          {{- $recent := first 6 ((where site.RegularPages "Section" "posts").ByDate.Reverse) }}
+          {{- range $recent }}
+          <li{{ if eq .Permalink $.Permalink }} class="is-current"{{ end }}>
+            <a href="{{ .RelPermalink }}"{{ if eq .Permalink $.Permalink }} aria-current="page"{{ end }}>
+              <span class="recent-title">{{ .Title }}</span>
+              <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+            </a>
+          </li>
+          {{- end }}
+        </ul>
+      </section>
+      {{- with site.Taxonomies.tags }}
+      <section class="sidebar-section">
+        <div class="sidebar-label">标签</div>
+        <div class="sidebar-tags">
+          {{- range first 10 .ByCount }}
+          <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}</a>
+          {{- end }}
+        </div>
+      </section>
+      {{- end }}
+    </div>
+  </aside>
+</div>
+{{- end }}
+
+{{- end }}{{/* end main */}}

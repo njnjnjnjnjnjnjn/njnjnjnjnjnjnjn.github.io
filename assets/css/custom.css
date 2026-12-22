@@ -16,3 +16,220 @@
   background: #fff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
+
+/* ---------- 文章页：左侧目录 + 右侧最近文章 ---------- */
+
+/* 窄屏默认保持 PaperMod 的单栏布局，文章内的折叠目录照旧使用 */
+.post-layout {
+  display: block;
+}
+
+.post-sidebar {
+  display: none;
+}
+
+.sidebar-inner {
+  padding: 18px 16px;
+  background: var(--entry);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.sidebar-label {
+  margin-bottom: 12px;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.sidebar-empty {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+/* 目录 */
+.sidebar-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-toc > nav > ul > li {
+  margin-top: 6px;
+}
+
+.sidebar-toc > nav > ul > li:first-child {
+  margin-top: 0;
+}
+
+.sidebar-toc a {
+  display: block;
+  padding: 2px 0 2px 9px;
+  border-left: 2px solid transparent;
+  color: var(--secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-toc > nav > ul > li > a {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sidebar-toc ul ul {
+  margin: 1px 0 4px;
+  padding-left: 10px;
+}
+
+.sidebar-toc ul ul ul {
+  padding-left: 10px;
+}
+
+.sidebar-toc a:hover {
+  color: var(--primary);
+  border-left-color: var(--secondary);
+}
+
+/* 最近文章 */
+.sidebar-section + .sidebar-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.recent-posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-posts li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.recent-posts a {
+  display: block;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.recent-title {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.recent-posts a:hover .recent-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.recent-posts .is-current .recent-title::after {
+  content: "当前";
+  margin-left: 6px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.recent-posts time {
+  display: block;
+  margin-top: 3px;
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* 标签 */
+.sidebar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sidebar-tags a {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  text-decoration: none;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-tags a:hover {
+  background: var(--tertiary);
+  color: var(--primary);
+}
+
+/* 宽屏：三栏布局，两侧栏吸附在视口 */
+@media (min-width: 1320px) {
+  body:has(.post-layout) .main {
+    max-width: 1314px;
+  }
+
+  body:has(.post-layout) .header-nav {
+    max-width: 1314px;
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 720px) 250px;
+    column-gap: 28px;
+    justify-content: center;
+    align-items: start;
+  }
+
+  .post-layout .post-single {
+    width: 100%;
+    min-width: 0;
+    max-width: 720px;
+  }
+
+  .post-sidebar {
+    display: block;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100vh - 48px);
+    margin-top: 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tertiary) transparent;
+  }
+
+  .post-sidebar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .post-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--tertiary);
+  }
+
+  .post-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .mobile-toc {
+    display: none;
+  }
+}
