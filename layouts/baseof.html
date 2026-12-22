@@ -28,6 +28,16 @@
     {{- $pos = "center 42%" -}}
     {{- $posM = "70% 45%" -}}
   {{- end -}}
+{{- else if eq .Section "solutions" -}}
+  {{- if .IsPage -}}
+    {{- $bg = "ey8xj8" -}}
+    {{- $pos = "center 45%" -}}
+    {{- $posM = "55% 42%" -}}
+  {{- else -}}
+    {{- $bg = "9dwr8x" -}}
+    {{- $pos = "center 45%" -}}
+    {{- $posM = "35% 42%" -}}
+  {{- end -}}
 {{- else if eq .Type "categories" -}}
   {{- $bg = "yq2y1x" -}}
   {{- $pos = "center 42%" -}}

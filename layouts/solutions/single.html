@@ -1,0 +1,122 @@
+{{- define "main" }}
+
+{{- $toc := .TableOfContents -}}
+{{- $hasToc := in $toc "<li>" -}}
+{{- $topics := .Params.topics | default (slice) -}}
+{{- $diff := .Params.difficulty | default "简单" -}}
+{{- $diffClass := "easy" -}}
+{{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
+
+<div class="post-layout solution-layout">
+  <aside class="post-sidebar sidebar-left" aria-label="题解目录和标签">
+    <div class="sidebar-stack">
+      <div class="sidebar-inner toc-card">
+        <div class="sidebar-label">题解目录</div>
+        {{- if $hasToc }}
+        <div class="sidebar-toc">{{ $toc }}</div>
+        {{- else }}
+        <p class="sidebar-empty">这道题没有小节</p>
+        {{- end }}
+      </div>
+      {{- with $topics }}
+      <div class="sidebar-inner sidebar-tags-card">
+        <div class="sidebar-label">标签</div>
+        <div class="sidebar-tags">
+          {{- range . }}
+          <span class="topic-chip">#{{ . }}</span>
+          {{- end }}
+        </div>
+      </div>
+      {{- end }}
+    </div>
+  </aside>
+
+  <article class="post-single solution-single">
+    <header class="post-header solution-header">
+      <div class="solution-badges">
+        <span class="sol-platform">{{ .Params.platform }}</span>
+        {{- with .Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
+        <span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span>
+        {{- range (.Params.languages | default (slice)) }}<span class="lang-pill">{{ . }}</span>{{ end }}
+      </div>
+      <h1 class="post-title entry-hint-parent">{{ .Title }}</h1>
+      {{- with .RawSummary }}<div class="post-description">{{ . }}</div>{{ end }}
+      <div class="post-meta solution-meta">
+        <span>{{ .Date | time.Format ":date_long" }}</span>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>{{ .ReadingTime }} 分钟</span>
+        {{- with .Params.time_complexity }}<span class="meta-dot" aria-hidden="true">·</span><span>时间 {{ . }}</span>{{ end }}
+        {{- with .Params.space_complexity }}<span class="meta-dot" aria-hidden="true">·</span><span>空间 {{ . }}</span>{{ end }}
+      </div>
+    </header>
+
+    {{- if $hasToc }}
+    <details class="toc mobile-toc"{{ if (.Param "TocOpen") }} open{{ end }}>
+      <summary accesskey="c" title="(Alt + C)"><span class="title">题解目录</span></summary>
+      <div class="inner">{{ $toc | replaceRE ` id="TableOfContents"` "" | safeHTML }}</div>
+    </details>
+    {{- end }}
+
+    <div class="post-content md-content">{{ .Content }}</div>
+
+    <footer class="post-footer solution-footer">
+      {{- with $topics }}
+      <div class="solution-footer-tags">
+        <span class="solution-footer-label">标签</span>
+        {{- range . }}<span class="topic-chip">#{{ . }}</span>{{ end }}
+      </div>
+      {{- end }}
+      {{- with .Params.source_url }}
+      <a class="solution-link-btn" href="{{ . }}" target="_blank" rel="noopener noreferrer">在 {{ $.Params.platform }} 打开原题 ↗</a>
+      {{- end }}
+      <a class="solution-link-btn ghost" href="{{ "solutions/" | relURL }}">← 返回题解列表</a>
+    </footer>
+  </article>
+
+  <aside class="post-sidebar sidebar-right" aria-label="阅读进度和题目信息">
+    <div class="sidebar-stack">
+      <div class="sidebar-inner read-progress-card" data-read-total="{{ .ReadingTime }}">
+        <div class="read-progress-ring" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-read-progress-bar>
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <circle class="read-progress-ring-track" cx="36" cy="36" r="29"></circle>
+            <circle class="read-progress-ring-fill" cx="36" cy="36" r="29" data-read-progress-ring></circle>
+          </svg>
+          <span class="read-progress-ring-value" data-read-progress-value>0%</span>
+        </div>
+        <div class="read-progress-info">
+          <div class="read-progress-title">阅读进度</div>
+          <div class="read-progress-status" data-read-progress-status>全文约 {{ .ReadingTime }} 分钟</div>
+        </div>
+      </div>
+
+      <div class="sidebar-inner solution-info-card">
+        <div class="sidebar-label">题目信息</div>
+        <dl class="solution-info-list">
+          <div><dt>平台</dt><dd>{{ .Params.platform }}</dd></div>
+          {{- with .Params.problem_id }}<div><dt>题号</dt><dd>{{ . }}</dd></div>{{ end }}
+          <div><dt>难度</dt><dd><span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span></dd></div>
+          {{- with .Params.time_complexity }}<div><dt>时间复杂度</dt><dd>{{ . }}</dd></div>{{ end }}
+          {{- with .Params.space_complexity }}<div><dt>空间复杂度</dt><dd>{{ . }}</dd></div>{{ end }}
+          {{- with .Params.languages }}<div><dt>语言</dt><dd>{{ delimit . " / " }}</dd></div>{{ end }}
+        </dl>
+        {{- with $topics }}
+        <div class="sidebar-label solution-info-label">标签</div>
+        <div class="sidebar-tags">
+          {{- range . }}<span class="topic-chip">#{{ . }}</span>{{ end }}
+        </div>
+        {{- end }}
+        {{- with .Params.source_url }}
+        <a class="solution-side-link" href="{{ . }}" target="_blank" rel="noopener noreferrer">打开原题 ↗</a>
+        {{- end }}
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="read-progress-pill" role="status" aria-live="off" aria-label="阅读进度">
+  <span class="read-progress-pill-label">已读</span>
+  <span class="read-progress-pill-value" data-read-progress-value>0%</span>
+  <span class="read-progress-pill-track" aria-hidden="true"><span class="read-progress-pill-fill" data-read-progress-fill></span></span>
+</div>
+
+{{- end }}

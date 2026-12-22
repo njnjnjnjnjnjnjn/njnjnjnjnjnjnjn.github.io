@@ -50,6 +50,40 @@ cover:
 
 首页的「文章热力图」按文章发布日期自动统计，过去一年里哪一天发了文章，对应的格子就会变绿，点绿色格子可以直接打开当天的文章。右侧栏的日期和日历按访客电脑的本地时间显示。
 
+## 题解（/solutions/）
+
+算法题解单独放在 `content/solutions/`，不会混进博客的文章、栏目和标签。每道题一个文件夹，路径格式用 `<平台>-<题号>-<英文短名>`，例如：
+
+```text
+content/solutions/leetcode-1-two-sum/index.md
+```
+
+文章开头必须按这个格式写 front matter：
+
+```yaml
+---
+title: "两数之和"
+date: 2026-12-23T03:00:00+08:00
+draft: false
+platform: "LeetCode"          # LeetCode / 洛谷 / Codeforces / AtCoder / AcWing ...
+problem_id: "1"
+difficulty: "简单"            # 简单 / 中等 / 困难
+topics: ["数组", "哈希表"]     # 算法知识点标签
+languages: ["C++", "Python"]
+time_complexity: "O(N)"
+space_complexity: "O(N)"
+source_url: "https://leetcode.cn/problems/two-sum/"
+summary: "一句话概括思路"
+---
+```
+
+- 双击 `new-solution.bat` 可以按模板新建一道题
+- 正文建议固定用这几个标题：`## 题目描述`、`## 示例`、`## 思路`、`## 代码`、`## 复杂度分析`、`## 易错点 / 总结`，题解目录会自动生成
+- `topics` 会生成总览页的题解标签云和筛选项，并自动累加到算法能力雷达；标签要映射到哪个维度，在 `data/algorithm_skills.yaml` 里改
+- `source_url` 会生成「在 LeetCode 打开原题」按钮，详情页右侧和底部都有入口，新标签页打开
+- 新的 `platform` 名字不用改代码就能出现在平台筛选里；`difficulty` 控制卡片难度颜色和筛选
+- 原始 md 里像 `**难度：** 简单`、`**标签：** 数组、哈希表` 这样写在开头的，导入时会转成上面的字段
+
 ## 插图
 
 图片放进 `static/images/`，文章里写：
@@ -106,5 +140,7 @@ cover:
 | 搜索 | `bg-3q339v.webp` |
 | 关于 | `bg-1qwjvw.webp` |
 | 404 | `bg-852erk.webp` |
+| 题解总览 | `bg-9dwr8x.webp` |
+| 题解详情 | `bg-ey8xj8.webp` |
 
 每张图都有对应的 `-1280.webp` 小图给手机用。想换哪个页面的图，改 `layouts/baseof.html` 里对应的 `$bg` 文件名即可。

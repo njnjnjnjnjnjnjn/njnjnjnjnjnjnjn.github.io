@@ -1,0 +1,204 @@
+{{- define "main" }}
+
+{{- $solutions := (where site.RegularPages "Section" "solutions").ByDate.Reverse -}}
+{{- $dims := hugo.Data.algorithm_skills.dimensions -}}
+{{- $total := len $solutions -}}
+
+{{- /* 能力雷达：一个维度里命中任意一个题目标签，这一维 +1 题 */ -}}
+{{- $radar := slice -}}
+{{- $covered := 0 -}}
+{{- range $dim := $dims -}}
+  {{- $count := 0 -}}
+  {{- range $sol := $solutions -}}
+    {{- $topics := $sol.Params.topics | default (slice) -}}
+    {{- $hits := intersect $topics $dim.tags -}}
+    {{- if gt (len $hits) 0 -}}{{- $count = add $count 1 -}}{{- end -}}
+  {{- end -}}
+  {{- if gt $count 0 -}}{{- $covered = add $covered 1 -}}{{- end -}}
+  {{- $radar = $radar | append (dict "name" $dim.name "count" $count) -}}
+{{- end -}}
+
+{{- /* 标签统计 */ -}}
+{{- $topicRaw := dict -}}
+{{- range $solutions -}}
+  {{- range (.Params.topics | default (slice)) -}}
+    {{- $prev := index $topicRaw . | default 0 -}}
+    {{- $topicRaw = merge $topicRaw (dict . (add $prev 1)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $topics := slice -}}
+{{- range $name, $count := $topicRaw -}}
+  {{- $topics = $topics | append (dict "name" $name "count" $count) -}}
+{{- end -}}
+{{- $topics = sort $topics "count" "desc" -}}
+
+{{- /* 平台统计 */ -}}
+{{- $platformRaw := dict -}}
+{{- range $solutions -}}
+  {{- $p := .Params.platform | default "未标注" -}}
+  {{- $prev := index $platformRaw $p | default 0 -}}
+  {{- $platformRaw = merge $platformRaw (dict $p (add $prev 1)) -}}
+{{- end -}}
+{{- $platforms := slice -}}
+{{- range $name, $count := $platformRaw -}}
+  {{- $platforms = $platforms | append (dict "name" $name "count" $count) -}}
+{{- end -}}
+
+{{- /* 难度统计 */ -}}
+{{- $diffRaw := dict "简单" 0 "中等" 0 "困难" 0 -}}
+{{- range $solutions -}}
+  {{- $d := .Params.difficulty | default "简单" -}}
+  {{- $prev := index $diffRaw $d | default 0 -}}
+  {{- $diffRaw = merge $diffRaw (dict $d (add $prev 1)) -}}
+{{- end -}}
+{{- $diffRows := slice -}}
+{{- range $item := slice (dict "name" "简单" "class" "easy") (dict "name" "中等" "class" "medium") (dict "name" "困难" "class" "hard") -}}
+  {{- $d := index $item "name" -}}
+  {{- $diffRows = $diffRows | append (dict "name" $d "class" (index $item "class") "count" (index $diffRaw $d | default 0)) -}}
+{{- end -}}
+
+<div class="home-dashboard solutions-dashboard">
+  <header class="home-profile solutions-hero">
+    <div class="home-profile-main">
+      <div class="solutions-eyebrow">ALGORITHM NOTEBOOK</div>
+      <h1 class="home-profile-name">{{ .Title | default "题解" }}</h1>
+      <div class="home-profile-bio"><p>{{ .Description | default "把做过的算法题、思路和踩过的坑，都收在这里。" }}</p></div>
+      <div class="home-profile-stats">
+        <span><strong>{{ $total }}</strong> 道题</span>
+        <span class="home-stat-sep" aria-hidden="true">·</span>
+        <span><strong>{{ len $platforms }}</strong> 个平台</span>
+        <span class="home-stat-sep" aria-hidden="true">·</span>
+        <span><strong>{{ len $topics }}</strong> 个标签</span>
+        <span class="home-stat-sep" aria-hidden="true">·</span>
+        <span><strong>{{ $covered }}</strong> 个维度已点亮</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="solutions-top">
+    <section class="home-card ability-card" aria-label="算法能力维度">
+      <div class="home-card-head">
+        <div>
+          <h2 class="home-card-title">算法能力维度</h2>
+          <p class="home-card-sub">按已收录题解的标签自动统计，不做自评</p>
+        </div>
+        <span class="ability-count">已覆盖 <strong>{{ $covered }}</strong> / {{ len $dims }} 个维度</span>
+      </div>
+      <div class="ability-body">
+        <div class="ability-radar" data-ability-chart aria-label="算法能力维度雷达图"></div>
+        <div class="ability-legend" data-ability-legend></div>
+      </div>
+    </section>
+
+    <aside class="solutions-side" aria-label="题解统计和标签">
+      <section class="home-card solution-stats-card">
+        <div class="home-card-head">
+          <h2 class="home-card-title">题目分布</h2>
+          <span class="home-card-note">难度</span>
+        </div>
+        <div class="dist-list">
+          {{- range $diffRows }}
+          {{- $w := 0 -}}
+          {{- if gt $total 0 -}}{{- $w = div (mul .count 100) $total -}}{{- end -}}
+          <div class="dist-row">
+            <span class="dist-name diff-text-{{ .class }}">{{ .name }}</span>
+            <span class="ability-track"><span class="ability-fill dist-fill-{{ .class }}" style="width: {{ $w }}%"></span></span>
+            <span class="dist-count">{{ .count }}</span>
+          </div>
+          {{- end }}
+        </div>
+        {{- with $platforms }}
+        <div class="platform-stats">
+          {{- range . }}
+          <span class="platform-chip">{{ .name }} <b>{{ .count }}</b></span>
+          {{- end }}
+        </div>
+        {{- end }}
+      </section>
+
+      <section class="home-card solution-tags-card">
+        <div class="home-card-head">
+          <h2 class="home-card-title">题解标签</h2>
+          <span class="home-card-note">{{ len $topics }} 个</span>
+        </div>
+        <div class="solutions-tag-cloud">
+          {{- range $topics }}
+          <button type="button" class="cloud-tag" data-cloud-topic="{{ .name }}"><span>#{{ .name }}</span><em>{{ .count }}</em></button>
+          {{- end }}
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="home-card solutions-list-card" id="solution-list" aria-label="题解列表">
+    <div class="home-card-head">
+      <div>
+        <h2 class="home-card-title">题目列表</h2>
+        <p class="home-card-sub">点标签、难度或平台可以筛选</p>
+      </div>
+      <span class="solution-total">共 <strong data-visible-count>{{ $total }}</strong> 道</span>
+    </div>
+
+    <div class="solutions-filters">
+      <div class="filter-row" data-filter-group="difficulty">
+        <span class="filter-label">难度</span>
+        <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+        {{- range $diffRows }}
+        <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+        {{- end }}
+      </div>
+      <div class="filter-row" data-filter-group="platform">
+        <span class="filter-label">平台</span>
+        <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+        {{- range $platforms }}
+        <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+        {{- end }}
+      </div>
+      <div class="filter-row" data-filter-group="topic">
+        <span class="filter-label">标签</span>
+        <button type="button" class="filter-chip is-active" data-filter-value="全部">全部</button>
+        {{- range $topics }}
+        <button type="button" class="filter-chip" data-filter-value="{{ .name }}">{{ .name }}</button>
+        {{- end }}
+      </div>
+    </div>
+
+    <div class="solution-list">
+      {{- range $solutions }}
+      {{- $diff := .Params.difficulty | default "简单" -}}
+      {{- $diffClass := "easy" -}}
+      {{- if eq $diff "中等" -}}{{- $diffClass = "medium" -}}{{- else if eq $diff "困难" -}}{{- $diffClass = "hard" -}}{{- end -}}
+      <article class="solution-item" data-difficulty="{{ $diff }}" data-platform="{{ .Params.platform }}" data-topics="{{ delimit (.Params.topics | default (slice)) "|" }}">
+        <div class="solution-item-head">
+          <div class="solution-badges">
+            <span class="sol-platform">{{ .Params.platform }}</span>
+            {{- with .Params.problem_id }}<span class="sol-id">#{{ . }}</span>{{ end }}
+            <span class="diff-badge diff-{{ $diffClass }}">{{ $diff }}</span>
+            {{- range (.Params.languages | default (slice)) }}<span class="lang-pill">{{ . }}</span>{{ end }}
+          </div>
+          <time class="solution-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
+        </div>
+        <h3 class="solution-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+        {{- with .RawSummary }}<p class="solution-summary">{{ . }}</p>{{ end }}
+        <div class="solution-item-foot">
+          <div class="solutions-tags">
+            {{- range (.Params.topics | default (slice)) }}<span class="topic-chip">#{{ . }}</span>{{ end }}
+          </div>
+          <div class="solution-complexity">
+            {{- with .Params.time_complexity }}<span class="complexity-pill">时间 {{ . }}</span>{{ end }}
+            {{- with .Params.space_complexity }}<span class="complexity-pill">空间 {{ . }}</span>{{ end }}
+          </div>
+        </div>
+      </article>
+      {{- end }}
+    </div>
+    <p class="solutions-empty" data-solutions-empty hidden>没有符合条件的题解</p>
+  </section>
+</div>
+
+<script type="application/json" id="ability-data">{{ $radar | jsonify | safeJS }}</script>
+{{- with (resources.Get "js/solutions.js" | minify | fingerprint) }}
+<script defer src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{- end }}
+
+{{- end }}

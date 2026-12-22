@@ -78,6 +78,11 @@ hasCJKLanguage = true
   weight = 10
 
 [[menus.main]]
+  name = "题解"
+  pageRef = "/solutions"
+  weight = 12
+
+[[menus.main]]
   name = "栏目"
   pageRef = "/categories"
   weight = 15
