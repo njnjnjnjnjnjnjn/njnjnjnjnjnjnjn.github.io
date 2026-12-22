@@ -1039,6 +1039,33 @@ body.list:not(:has(.home-dashboard)) .main {
   max-width: 960px;
 }
 
+/* 关于等普通页面：和栏目/标签页一样，标题在外、正文在大玻璃卡片里 */
+body:has(.about-page) .main {
+  max-width: 960px;
+}
+
+.glass-panel,
+.page-content-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--entry);
+  box-shadow: var(--glass-shadow, 0 10px 30px rgba(15, 23, 42, 0.08));
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.page-content-card {
+  padding: 26px 28px;
+}
+
+.page-content-card .post-content > :first-child {
+  margin-top: 0;
+}
+
+.page-content-card .post-content > :last-child {
+  margin-bottom: 0;
+}
+
 /* 列表卡片 */
 .post-entry {
   padding: 22px 24px;
@@ -1347,6 +1374,10 @@ body.list .searchResults li:focus-within {
 
   .taxonomy-grid {
     grid-template-columns: 1fr;
+  }
+
+  .page-content-card {
+    padding: 18px 16px;
   }
 }
 

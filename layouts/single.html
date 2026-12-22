@@ -31,6 +31,7 @@
   </aside>
 {{- end }}
 
+{{- if $isPost }}
 <article class="post-single">
   <header class="post-header">
     {{ partial "breadcrumbs.html" . }}
@@ -111,6 +112,21 @@
   {{- partial "comments.html" . }}
   {{- end }}
 </article>
+{{- else }}
+<div class="about-page">
+  <header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <div class="post-description">{{ . }}</div>
+    {{- end }}
+  </header>
+  {{- if .Content }}
+  <div class="glass-panel page-content-card">
+    <div class="post-content md-content">{{ .Content }}</div>
+  </div>
+  {{- end }}
+</div>
+{{- end }}
 
 {{- if $isPost }}
   <aside class="post-sidebar sidebar-right" aria-label="阅读进度、日期和最近文章">
