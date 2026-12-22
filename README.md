@@ -98,8 +98,9 @@ cover:
 | 文章详情 | `bg-e839ql.webp` |
 | 文章列表 | `bg-5yw587.webp` |
 | 栏目 | `bg-yq2y1x.webp` |
-| 标签、搜索 | `bg-gwvxmq.webp` |
+| 标签 | `bg-gwvxmq.webp` |
+| 搜索 | `bg-3q339v.webp` |
 | 关于 | `bg-1qwjvw.webp` |
-| 404 | `bg-e839ql.webp` |
+| 404 | `bg-852erk.webp` |
 
 每张图都有对应的 `-1280.webp` 小图给手机用。想换哪个页面的图，改 `layouts/baseof.html` 里对应的 `$bg` 文件名即可。
