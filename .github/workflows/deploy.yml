@@ -41,6 +41,7 @@ jobs:
       - name: 构建站点
         env:
           HUGO_ENVIRONMENT: production
+          TZ: Asia/Shanghai
         run: |
           hugo --gc --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
 
