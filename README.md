@@ -1,0 +1,73 @@
+# 我的博客
+
+用 Hugo + PaperMod 搭的静态博客，托管在 GitHub Pages。
+
+## 文件夹说明
+
+整个 `blog` 文件夹就是你的博客，可以整个搬到别的位置（比如 `F:\blog`），搬完照样能预览。搬完记得重新 `git init` 或把 `.git` 文件夹一起带走。
+
+| 位置 | 干什么的 |
+| --- | --- |
+| `content/posts/` | 文章，一篇一个 `.md` 文件 |
+| `content/about.md` | 「关于」页面 |
+| `static/images/` | 图片放这里 |
+| `hugo.toml` | 站名、首页文案、菜单、GitHub 用户名 |
+| `themes/PaperMod/` | 主题，不用动 |
+| `.hugo-bin/` | 本地预览用的 Hugo 程序，不上传 GitHub |
+| `public/` | 构建产物，自动生成，不用管 |
+| `start-preview.bat` | 双击本地预览，自动打开浏览器 |
+| `new-post.bat` | 双击新建一篇文章 |
+
+## 写一篇文章
+
+1. 双击 `new-post.bat`，输入文件名（英文或拼音，例如 `data-analysis-week1`）
+2. 自动用记事本打开，改标题、日期、标签、正文
+3. 双击 `start-preview.bat`，浏览器自动打开 `http://127.0.0.1:1313`
+4. 保存文件，浏览器刷新就是最新效果
+
+也可以直接复制 `content/posts/first-post.md` 改名来写。
+
+文章开头那段（front matter）：
+
+```yaml
+---
+title: "文章标题"
+date: 2026-12-23
+summary: "列表页显示的一句话摘要"
+tags: ["标签A", "标签B"]
+categories: ["分类"]
+cover:
+  image: "/images/xxx.jpg"
+  alt: "封面图说明"
+---
+```
+
+## 插图
+
+图片放进 `static/images/`，文章里写：
+
+```markdown
+![图片说明](/images/图片文件名.jpg)
+```
+
+带图注：
+
+```markdown
+{{< figure src="/images/图片文件名.jpg" alt="图片说明" caption="图注文字" >}}
+```
+
+封面图在文章开头的 `cover.image` 里填 `/images/图片文件名.jpg`。JPG/PNG 会自动压缩，SVG 不压缩。
+
+## 发布到 GitHub Pages（第一次）
+
+1. 登录 GitHub，新建公开仓库，名字是 `<你的用户名>.github.io`
+2. 把 `hugo.toml` 里的 `YOUR_GITHUB_USERNAME` 全部换成你的 GitHub 用户名
+3. 把 `blog` 文件夹推到仓库的 `main` 分支（`.hugo-bin`、`public`、`.cache` 已被忽略）
+4. 打开仓库 Settings → Pages → Build and deployment → Source，选 **GitHub Actions**
+5. 推上去后等 Actions 跑完，访问 `https://<你的用户名>.github.io`
+
+之后写文章就是：写完保存 → `git add .` → `git commit -m "新文章"` → `git push`，一两分钟后自动更新。
+
+## 改设置
+
+站名、首页文案、简介、菜单都在 `hugo.toml`，改完刷新预览即可。

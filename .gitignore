@@ -1,0 +1,10 @@
+# 本地工具和缓存，不进仓库
+.hugo-bin/
+.cache/
+public/
+resources/_gen/
+.hugo_build.lock
+
+# 系统文件
+.DS_Store
+Thumbs.db
